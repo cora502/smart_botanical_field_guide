@@ -1,0 +1,127 @@
+"""FastAPI Application Entry Point။
+
+Server စတင်ချိန်တွင် MongoDB နှင့် ချိတ်ဆက်၊ နမူနာဒေတာ ထည့်သွင်း၊
+CORS နှင့် Static File (3D Model) ဝန်ဆောင်မှုများကို ပြင်ဆင်ပေးသည်။
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.config import BASE_DIR, settings
+from app.config.database import (
+    close_mongo_connection,
+    connect_to_mongo,
+    get_database,
+)
+from app.controllers.plant_controller import seed_database
+from app.routes.plant_routes import router
+from app.schemas.plant_schema import HealthResponse
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+STATIC_DIR = BASE_DIR / "static"
+MODEL_DIR = STATIC_DIR / "models"
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application စတင်ခြင်းနှင့် ပိတ်ခြင်း လုပ်ငန်းစဉ်များ။"""
+    await connect_to_mongo()
+
+    if settings.seed_on_startup:
+        try:
+            await seed_database()
+        except Exception:  # noqa: BLE001 - Seed မအောင်မြင်လည်း Server ဆက်လည်ပတ်စေရန်
+            logger.exception("နမူနာဒေတာ ထည့်သွင်းမှု မအောင်မြင်ပါ။")
+
+    yield
+
+    await close_mongo_connection()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description=(
+        "ကန်တော်ကြီးအမျိုးသားဥယျာဉ် ရုက္ခဗေဒလမ်းညွှန် မိုဘိုင်းအက်ပလီကေးရှင်းအတွက် "
+        "RESTful API။ QR အပင်ရှာဖွေခြင်း၊ 3D မော်ဒယ်၊ ဇုန်လမ်းညွှန်နှင့် "
+        "Offline Delta Sync တို့ကို ပံ့ပိုးသည်။"
+    ),
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# NFR-06: CORS ကို လိုအပ်သလောက်သာ ခွင့်ပြုသည်။
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+# 3D `.glb` ဖိုင်များကို `/static/models/...` မှ ဝန်ဆောင်မှုပေးသည်။
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+app.include_router(router)
+
+
+@app.get("/", tags=["အထွေထွေ"], summary="API အချက်အလက်")
+async def root() -> dict:
+    """API အခြေခံလိပ်စာနှင့် Documentation လမ်းကြောင်း။"""
+    return {
+        "message": "Kandawgyi Botanical Field Guide API",
+        "version": settings.app_version,
+        "docs": "/docs",
+        "admin": "/admin",
+        "qr_codes": "/qr-codes",
+        "api_prefix": settings.api_prefix,
+    }
+
+
+@app.get("/admin", include_in_schema=False)
+async def admin_portal() -> FileResponse:
+    """ရုက္ခဗေဒပညာရှင်နှင့် Admin များအတွက် Web Admin Portal။"""
+    return FileResponse(STATIC_DIR / "admin.html")
+
+
+@app.get("/qr-codes", include_in_schema=False)
+async def qr_codes_gallery() -> FileResponse:
+    """စမ်းသပ်ရန်နှင့် ဆိုင်းဘုတ်ထုတ်ရန် QR Code များ စာမျက်နှာ။"""
+    return FileResponse(STATIC_DIR / "qr_codes.html")
+
+
+@app.get(
+    f"{settings.api_prefix}/health",
+    response_model=HealthResponse,
+    tags=["အထွေထွေ"],
+    summary="Server ကျန်းမာရေး စစ်ဆေးခြင်း",
+)
+async def health_check() -> HealthResponse:
+    """Server နှင့် MongoDB ချိတ်ဆက်မှု အခြေအနေကို ပြန်ပေးသည်။"""
+    from app.models.plant_model import utcnow
+
+    database_status = "connected"
+    try:
+        await get_database().command("ping")
+    except Exception:  # noqa: BLE001 - Health Check တွင် အမှားပြရန်သာ
+        database_status = "disconnected"
+
+    return HealthResponse(
+        status="ok" if database_status == "connected" else "degraded",
+        app_name=settings.app_name,
+        app_version=settings.app_version,
+        database=database_status,
+        server_time=utcnow(),
+    )

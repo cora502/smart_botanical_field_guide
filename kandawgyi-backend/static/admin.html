@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kandawgyi Botanical Field Guide — Admin Portal</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --secondary: #2e7d32;
+      --accent: #f9a825;
+      --bg: #f3f7f1;
+      --surface: #ffffff;
+      --border: #dce5d8;
+      --text: #1f2a1e;
+      --muted: #5c6b5a;
+      --danger: #c62828;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, #14401a, #2e7d32);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.85; }
+    .api-key-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(255,255,255,0.14);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .api-key-box input {
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      min-width: 220px;
+    }
+    main {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 920px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+    .toolbar input { flex: 1; min-width: 160px; }
+    .toolbar select { width: auto; min-width: 150px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button.secondary { background: #e8f0e5; color: var(--primary); }
+    button.danger { background: var(--danger); color: #fff; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .plant-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .plant-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .plant-item strong { display: block; }
+    .plant-item small { color: var(--muted); display: block; }
+    .pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e8f0e5;
+      color: var(--primary);
+      margin-top: 4px;
+      margin-right: 4px;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 8px 0 4px; }
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .status.ok { display: block; background: #e8f5e9; color: #1b5e20; }
+    .status.err { display: block; background: #ffebee; color: #c62828; }
+    .upload-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Kandawgyi Botanical Field Guide — Admin Portal</h1>
+      <p>Manage species, 3D (.glb) models (&le; 5 MB), and QR identifiers</p>
+    </div>
+    <div class="api-key-box">
+      <input id="apiKeyInput" type="password" placeholder="X-API-Key" />
+      <button type="button" class="secondary" onclick="saveApiKey()">Set Key</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Plants (<span id="plantCount">0</span>)</h2>
+      <div class="toolbar">
+        <input id="searchInput" placeholder="Search name, scientific, family..." oninput="renderPlants()" />
+        <select id="zoneFilter" onchange="renderPlants()">
+          <option value="">All Zones</option>
+        </select>
+        <button type="button" class="secondary" onclick="loadData()">Refresh</button>
+      </div>
+      <div id="plantList" class="plant-list"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="formTitle">Add / Edit Plant</h2>
+      <form id="plantForm" onsubmit="savePlant(event)">
+        <div class="grid-2">
+          <div>
+            <label for="plant_id">Plant ID *</label>
+            <input id="plant_id" required pattern="[a-zA-Z0-9_-]+" placeholder="orchid_05" />
+          </div>
+          <div>
+            <label for="qr_code">QR Code *</label>
+            <input id="qr_code" required placeholder="orchid_05" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="name_my">Myanmar Name *</label>
+            <input id="name_my" required />
+          </div>
+          <div>
+            <label for="name_en">English Name *</label>
+            <input id="name_en" required />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="scientific_name">Scientific Name *</label>
+            <input id="scientific_name" required />
+          </div>
+          <div>
+            <label for="zone_id">Zone *</label>
+            <select id="zone_id" required></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="family">Family (EN) *</label>
+            <input id="family" required />
+          </div>
+          <div>
+            <label for="family_my">Family (MY)</label>
+            <input id="family_my" />
+          </div>
+        </div>
+        <label for="description_my">Description (MY)</label>
+        <textarea id="description_my" rows="2"></textarea>
+        <label for="description_en">Description (EN)</label>
+        <textarea id="description_en" rows="2"></textarea>
+        <div class="grid-2">
+          <div>
+            <label for="medicinal_uses_my">Medicinal Uses (MY)</label>
+            <textarea id="medicinal_uses_my" rows="2"></textarea>
+          </div>
+          <div>
+            <label for="medicinal_uses_en">Medicinal Uses (EN)</label>
+            <textarea id="medicinal_uses_en" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="ecological_uses_my">Ecological Role (MY)</label>
+            <textarea id="ecological_uses_my" rows="2"></textarea>
+          </div>
+          <div>
+            <label for="ecological_uses_en">Ecological Role (EN)</label>
+            <textarea id="ecological_uses_en" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="actions" style="margin-top: 14px;">
+          <button type="submit">Save Plant</button>
+          <button type="button" class="secondary" onclick="resetForm()">New Plant</button>
+        </div>
+      </form>
+
+      <div class="upload-box">
+        <h2>Upload 3D .glb Model (&le; 5 MB)</h2>
+        <label for="modelFile">Target Plant ID: <strong id="uploadTarget">(select or enter Plant ID)</strong></label>
+        <input id="modelFile" type="file" accept=".glb" />
+        <div class="actions" style="margin-top: 8px;">
+          <button type="button" onclick="uploadModel()">Upload .glb</button>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status"></div>
+    </section>
+  </main>
+
+  <script>
+    const API = '/api/v1';
+    let plants = [];
+    let zones = [];
+    let editingId = null;
+
+    document.getElementById('apiKeyInput').value = sessionStorage.getItem('kandawgyi_api_key') || '';
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      sessionStorage.setItem('kandawgyi_api_key', val);
+      showStatus('API key saved for this session.', true);
+    }
+
+    function authHeaders(extra = {}) {
+      const key = (document.getElementById('apiKeyInput').value || '').trim();
+      return key ? { ...extra, 'X-API-Key': key } : extra;
+    }
+
+    function showStatus(msg, ok) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = 'status ' + (ok ? 'ok' : 'err');
+    }
+
+    async function loadData() {
+      try {
+        const [zRes, pRes] = await Promise.all([
+          fetch(API + '/zones'),
+          fetch(API + '/plants?page_size=100'),
+        ]);
+        zones = await zRes.json();
+        const pJson = await pRes.json();
+        plants = pJson.items || [];
+        populateZones();
+        renderPlants();
+      } catch (err) {
+        showStatus('Failed to load API data: ' + err.message, false);
+      }
+    }
+
+    function populateZones() {
+      const filter = document.getElementById('zoneFilter');
+      const select = document.getElementById('zone_id');
+      const prevFilter = filter.value;
+      const prevSelect = select.value;
+      filter.innerHTML = '<option value="">All Zones</option>';
+      select.innerHTML = '';
+      for (const z of zones) {
+        const opt1 = document.createElement('option');
+        opt1.value = z.zone_id;
+        opt1.textContent = `${z.name_en} (${z.name_my})`;
+        filter.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = z.zone_id;
+        opt2.textContent = `${z.name_en} (${z.name_my})`;
+        select.appendChild(opt2);
+      }
+      filter.value = prevFilter;
+      if (prevSelect) select.value = prevSelect;
+    }
+
+    function renderPlants() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const z = document.getElementById('zoneFilter').value;
+      const filtered = plants.filter((p) => {
+        if (z && p.zone_id !== z) return false;
+        if (!q) return true;
+        return [p.plant_id, p.qr_code, p.name_en, p.name_my, p.scientific_name, p.family]
+          .join(' ').toLowerCase().includes(q);
+      });
+
+      document.getElementById('plantCount').textContent = String(filtered.length);
+      const list = document.getElementById('plantList');
+      list.innerHTML = '';
+
+      for (const p of filtered) {
+        const row = document.createElement('div');
+        row.className = 'plant-item';
+
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = `${p.name_en} / ${p.name_my}`;
+        const sci = document.createElement('small');
+        sci.textContent = `${p.scientific_name} • ${p.family}`;
+        const qrPill = document.createElement('span');
+        qrPill.className = 'pill';
+        qrPill.textContent = `QR: ${p.qr_code}`;
+        const zonePill = document.createElement('span');
+        zonePill.className = 'pill';
+        zonePill.textContent = p.zone_name_en || p.zone_id;
+        info.append(title, sci, qrPill, zonePill);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'secondary';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => selectPlant(p);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'danger';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deletePlant(p.plant_id);
+        actions.append(editBtn, delBtn);
+
+        row.append(info, actions);
+        list.appendChild(row);
+      }
+    }
+
+    function selectPlant(p) {
+      editingId = p.plant_id;
+      document.getElementById('formTitle').textContent = 'Editing: ' + p.plant_id;
+      document.getElementById('plant_id').value = p.plant_id;
+      document.getElementById('plant_id').disabled = true;
+      document.getElementById('qr_code').value = p.qr_code || p.plant_id;
+      document.getElementById('name_my').value = p.name_my || '';
+      document.getElementById('name_en').value = p.name_en || '';
+      document.getElementById('scientific_name').value = p.scientific_name || '';
+      document.getElementById('zone_id').value = p.zone_id || '';
+      document.getElementById('family').value = p.family || '';
+      document.getElementById('family_my').value = p.family_my || '';
+      document.getElementById('description_my').value = p.description_my || '';
+      document.getElementById('description_en').value = p.description_en || '';
+      document.getElementById('medicinal_uses_my').value = p.medicinal_uses_my || '';
+      document.getElementById('medicinal_uses_en').value = p.medicinal_uses_en || '';
+      document.getElementById('ecological_uses_my').value = p.ecological_uses_my || '';
+      document.getElementById('ecological_uses_en').value = p.ecological_uses_en || '';
+      document.getElementById('uploadTarget').textContent = p.plant_id;
+    }
+
+    function resetForm() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = 'Add / Edit Plant';
+      document.getElementById('plantForm').reset();
+      document.getElementById('plant_id').disabled = false;
+      document.getElementById('uploadTarget').textContent = '(select or enter Plant ID)';
+    }
+
+    async function savePlant(e) {
+      e.preventDefault();
+      const plantId = document.getElementById('plant_id').value.trim();
+      const body = {
+        qr_code: document.getElementById('qr_code').value.trim() || plantId,
+        name_my: document.getElementById('name_my').value.trim(),
+        name_en: document.getElementById('name_en').value.trim(),
+        scientific_name: document.getElementById('scientific_name').value.trim(),
+        zone_id: document.getElementById('zone_id').value,
+        family: document.getElementById('family').value.trim(),
+        family_my: document.getElementById('family_my').value.trim(),
+        description_my: document.getElementById('description_my').value.trim(),
+        description_en: document.getElementById('description_en').value.trim(),
+        medicinal_uses_my: document.getElementById('medicinal_uses_my').value.trim(),
+        medicinal_uses_en: document.getElementById('medicinal_uses_en').value.trim(),
+        ecological_uses_my: document.getElementById('ecological_uses_my').value.trim(),
+        ecological_uses_en: document.getElementById('ecological_uses_en').value.trim(),
+      };
+      if (!editingId) body.plant_id = plantId;
+
+      const url = editingId ? `${API}/plants/${encodeURIComponent(editingId)}` : `${API}/plants`;
+      const method = editingId ? 'PATCH' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.detail || 'Save failed', false);
+        return;
+      }
+      showStatus(`Saved plant '${data.plant_id}'.`, true);
+      document.getElementById('uploadTarget').textContent = data.plant_id;
+      await loadData();
+    }
+
+    async function deletePlant(plantId) {
+      if (!confirm(`Soft-delete plant '${plantId}'?`)) return;
+      const res = await fetch(`${API}/plants/${encodeURIComponent(plantId)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.detail || 'Delete failed', false);
+        return;
+      }
+      showStatus(`Deleted '${plantId}' (soft delete for delta sync).`, true);
+      if (editingId === plantId) resetForm();
+      await loadData();
+    }
+
+    async function uploadModel() {
+      const targetId = editingId || document.getElementById('plant_id').value.trim();
+      const fileInput = document.getElementById('modelFile');
+      if (!targetId) {
+        showStatus('Please select or enter a Plant ID first.', false);
+        return;
+      }
+      if (!fileInput.files.length) {
+        showStatus('Please choose a .glb file.', false);
+        return;
+      }
+      const form = new FormData();
+      form.append('file', fileInput.files[0]);
+
+      const res = await fetch(`${API}/plants/${encodeURIComponent(targetId)}/model`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.detail || 'Upload failed', false);
+        return;
+      }
+      showStatus(`Uploaded ${data.model_size_mb} MB model -> ${data.model_url}`, true);
+      await loadData();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

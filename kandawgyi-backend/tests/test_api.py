@@ -1,0 +1,252 @@
+"""Backend unit & integration tests (standard library unittest)."""
+
+import io
+import json
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from fastapi import HTTPException, UploadFile
+from pydantic import ValidationError
+
+from app.config import BASE_DIR, settings
+from app.controllers import plant_controller
+from app.main import admin_portal, app, qr_codes_gallery, root
+from app.routes.plant_routes import require_api_key
+from app.schemas.plant_schema import PlantCreate, SyncRequest, ZoneCreate
+from scripts.generate_qr_codes import QR_DIR, QR_HTML_PATH, encode_qr
+
+
+class SeedIntegrityTests(unittest.TestCase):
+    """Verify bundled seed zones, 16 species, and .glb size limits (NFR-01)."""
+
+    def test_seed_counts_and_zone_references(self) -> None:
+        self.assertEqual(len(plant_controller.SEED_ZONES), 4)
+        self.assertGreaterEqual(len(plant_controller.SEED_PLANTS), 15)
+        self.assertLessEqual(len(plant_controller.SEED_PLANTS), 20)
+
+        zone_ids = {z["zone_id"] for z in plant_controller.SEED_ZONES}
+        plant_ids = set()
+        for plant in plant_controller.SEED_PLANTS:
+            self.assertIn(plant["zone_id"], zone_ids)
+            self.assertNotIn(plant["plant_id"], plant_ids)
+            plant_ids.add(plant["plant_id"])
+            self.assertTrue(plant["model_url"].startswith("/static/models/"))
+
+            model_path = BASE_DIR / plant["model_url"].lstrip("/")
+            self.assertTrue(model_path.exists(), f"Missing model: {model_path}")
+            self.assertGreater(model_path.stat().st_size, 0)
+
+    def test_frontend_seed_json_matches_backend(self) -> None:
+        frontend_seed = (
+            BASE_DIR.parent / "kandawgyi" / "assets" / "data" / "seed_data.json"
+        )
+        self.assertTrue(frontend_seed.exists())
+        payload = json.loads(frontend_seed.read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["zones"]), len(plant_controller.SEED_ZONES))
+        self.assertEqual(len(payload["plants"]), len(plant_controller.SEED_PLANTS))
+
+
+class SchemaValidationTests(unittest.TestCase):
+    """Verify Pydantic input validation and timezone normalization (NFR-06)."""
+
+    def test_invalid_plant_id_rejected(self) -> None:
+        with self.assertRaises(ValidationError):
+            PlantCreate(
+                plant_id="bad id with spaces!",
+                name_my="အပင်",
+                name_en="Plant",
+                scientific_name="Plantus",
+                family="Plantaceae",
+                zone_id="orchid",
+            )
+
+    def test_invalid_zone_hex_rejected(self) -> None:
+        with self.assertRaises(ValidationError):
+            ZoneCreate(
+                zone_id="z1",
+                name_my="ဇုန်",
+                name_en="Zone",
+                color_hex="green",
+            )
+
+    def test_sync_request_normalizes_naive_timestamp_to_utc(self) -> None:
+        req = SyncRequest(last_sync=datetime(2026, 1, 1, 12, 0, 0))
+        self.assertIsNotNone(req.last_sync)
+        self.assertEqual(req.last_sync.tzinfo, timezone.utc)
+
+
+class AuthAndRoutesTests(unittest.IsolatedAsyncioTestCase):
+    """Verify API key guard, routes, and controller error handling."""
+
+    async def test_require_api_key_accepts_x_api_key_and_bearer(self) -> None:
+        with patch.object(settings, "api_key", "secret-123"):
+            await require_api_key(x_api_key="secret-123", authorization=None)
+            await require_api_key(x_api_key=None, authorization="Bearer secret-123")
+
+            with self.assertRaises(HTTPException) as ctx:
+                await require_api_key(x_api_key="wrong", authorization=None)
+            self.assertEqual(ctx.exception.status_code, 401)
+
+    async def test_root_and_admin_portal_exist(self) -> None:
+        info = await root()
+        self.assertEqual(info["admin"], "/admin")
+        self.assertEqual(info["qr_codes"], "/qr-codes")
+        self.assertEqual(info["docs"], "/docs")
+        resp = await admin_portal()
+        self.assertTrue(Path(resp.path).exists())
+        qr_resp = await qr_codes_gallery()
+        self.assertTrue(Path(qr_resp.path).exists())
+        self.assertTrue(QR_HTML_PATH.exists())
+        self.assertEqual(len(list(QR_DIR.glob("*.svg"))), 16)
+        mat = encode_qr("orchid_01")
+        self.assertEqual(len(mat), 21)
+        # Top-left finder pattern center (3,3) and dark module (13,8)
+        self.assertEqual(mat[3][3], 1)
+        self.assertEqual(mat[13][8], 1)
+
+    async def test_get_plant_by_qr_empty_and_not_found(self) -> None:
+        with self.assertRaises(HTTPException) as empty_ctx:
+            await plant_controller.get_plant_by_qr("   ")
+        self.assertEqual(empty_ctx.exception.status_code, 400)
+
+        with patch.object(
+            plant_controller.Plant, "find_one", new=AsyncMock(return_value=None)
+        ):
+            with self.assertRaises(HTTPException) as not_found_ctx:
+                await plant_controller.get_plant_by_qr("invalid_99")
+            self.assertEqual(not_found_ctx.exception.status_code, 404)
+            self.assertEqual(not_found_ctx.exception.detail, "Invalid Plant QR Code")
+
+    async def test_sync_data_delta_separates_deleted_and_active(self) -> None:
+        now = datetime.now(timezone.utc)
+        active_doc = SimpleNamespace(
+            id="p1",
+            plant_id="orchid_01",
+            qr_code="orchid_01",
+            name_my="ရွှေသစ်ခွ",
+            name_en="Golden Dendrobium",
+            scientific_name="Dendrobium chrysotoxum",
+            family="Orchidaceae",
+            family_my="သစ်ခွမျိုးရင်း",
+            zone_id="orchid",
+            zone_name_my="သစ်ခွဥယျာဉ်",
+            zone_name_en="Orchid Garden",
+            description_my="",
+            description_en="",
+            medicinal_uses_my="",
+            medicinal_uses_en="",
+            ecological_uses_my="",
+            ecological_uses_en="",
+            image_url=None,
+            model_url="/static/models/orchid.glb",
+            model_size_mb=0.08,
+            hotspots=[],
+            created_at=now,
+            updated_at=now,
+            is_deleted=False,
+        )
+        deleted_doc = SimpleNamespace(
+            plant_id="orchid_99",
+            is_deleted=True,
+        )
+        zone_doc = SimpleNamespace(
+            model_dump=lambda: {
+                "id": "z1",
+                "zone_id": "orchid",
+                "name_my": "သစ်ခွဥယျာဉ်",
+                "name_en": "Orchid Garden",
+                "description_my": "",
+                "description_en": "",
+                "icon": "local_florist",
+                "color_hex": "#8E44AD",
+                "order": 1,
+                "map_x": 0.24,
+                "map_y": 0.28,
+                "latitude": None,
+                "longitude": None,
+                "created_at": now,
+                "updated_at": now,
+            },
+            zone_id="orchid",
+        )
+
+        plant_query = MagicMock()
+        plant_query.sort.return_value.to_list = AsyncMock(
+            return_value=[active_doc, deleted_doc]
+        )
+        zone_query = MagicMock()
+        zone_query.sort.return_value.to_list = AsyncMock(return_value=[zone_doc])
+
+        class _SortField:
+            def __init__(self, name: str) -> None:
+                self.name = name
+
+            def __pos__(self) -> str:
+                return f"+{self.name}"
+
+        with (
+            patch.object(
+                plant_controller.Plant,
+                "updated_at",
+                new=_SortField("updated_at"),
+                create=True,
+            ),
+            patch.object(
+                plant_controller.Zone,
+                "order",
+                new=_SortField("order"),
+                create=True,
+            ),
+            patch.object(
+                plant_controller.Plant, "find", return_value=plant_query
+            ),
+            patch.object(
+                plant_controller.Zone, "find", return_value=zone_query
+            ),
+            patch.object(
+                plant_controller,
+                "_zone_plant_counts",
+                new=AsyncMock(return_value={"orchid": 4}),
+            ),
+        ):
+            res = await plant_controller.sync_data(
+                SyncRequest(last_sync=now - timedelta(hours=1))
+            )
+
+        self.assertFalse(res.full_sync)
+        self.assertEqual(len(res.plants), 1)
+        self.assertEqual(res.plants[0].plant_id, "orchid_01")
+        self.assertEqual(res.deleted_plant_ids, ["orchid_99"])
+        self.assertEqual(len(res.zones), 1)
+        self.assertEqual(res.zones[0].plant_count, 4)
+        self.assertEqual(res.total_changes, 3)
+
+    async def test_upload_model_rejects_non_glb_and_oversized(self) -> None:
+        fake_plant = MagicMock()
+        fake_plant.plant_id = "orchid_01"
+        fake_plant.model_url = "/static/models/orchid.glb"
+
+        with patch.object(
+            plant_controller,
+            "_get_plant_or_404",
+            new=AsyncMock(return_value=fake_plant),
+        ):
+            bad_ext = UploadFile(filename="plant.obj", file=io.BytesIO(b"123"))
+            with self.assertRaises(HTTPException) as ext_ctx:
+                await plant_controller.upload_plant_model("orchid_01", bad_ext)
+            self.assertEqual(ext_ctx.exception.status_code, 400)
+
+            oversized_bytes = b"0" * (settings.max_model_size_mb * 1024 * 1024 + 1)
+            big_file = UploadFile(
+                filename="huge.glb", file=io.BytesIO(oversized_bytes)
+            )
+            with self.assertRaises(HTTPException) as size_ctx:
+                await plant_controller.upload_plant_model("orchid_01", big_file)
+            self.assertEqual(size_ctx.exception.status_code, 413)
+
+
+if __name__ == "__main__":
+    unittest.main()
