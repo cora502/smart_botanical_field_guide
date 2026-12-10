@@ -13,7 +13,7 @@ class ApiConstants {
   /// `--dart-define` ဖြင့် ပြောင်းနိုင်သည်။
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
-    return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
+    return 'https://smart-botanical-field-guide.onrender.com';
   }
 
   static const String apiPrefix = '/api/v1';
