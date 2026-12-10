@@ -105,69 +105,6 @@ class PlantDetailScreen extends StatelessWidget {
                     ],
                   ),
           ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: strings.qrCode,
-            icon: Icons.qr_code_2_rounded,
-            accent: AppColors.textSecondary,
-            child: Column(
-              children: [
-                Center(
-                  child: QrCodeWidget(
-                    data: plant.qrCode,
-                    size: 164,
-                    foregroundColor: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: SelectableText(
-                          plant.qrCode,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.4,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: context.tr('ကူးယူရန်', 'Copy'),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: plant.qrCode));
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                context.tr(
-                                  'QR Code ကို ကူးယူပြီးပါပြီ။',
-                                  'QR code copied.',
-                                ),
-                              ),
-                            ),
-                          );
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

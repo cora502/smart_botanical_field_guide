@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kandawgyi Botanical Field Guide — Admin Portal</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #1b5e20;
@@ -182,7 +183,18 @@
           </div>
           <div>
             <label for="qr_code">QR Code *</label>
-            <input id="qr_code" required placeholder="orchid_05" />
+            <input id="qr_code" required placeholder="orchid_05" oninput="renderQrPreview()" />
+          </div>
+        </div>
+        <div id="qrPreviewBox" style="display:flex;align-items:center;gap:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+          <div id="qrCanvasWrap" style="width:96px;height:96px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12px;color:#64748b;margin-bottom:4px;">QR Code Preview</div>
+            <div id="qrPreviewText" style="font-family:monospace;font-weight:700;font-size:13px;color:#1b5e20;margin-bottom:8px;word-break:break-all;">—</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="secondary" style="padding:5px 10px;font-size:12px;" onclick="downloadQrPng()">Download PNG</button>
+              <button type="button" class="secondary" style="padding:5px 10px;font-size:12px;" onclick="copyQrCode()">Copy Code</button>
+            </div>
           </div>
         </div>
         <div class="grid-2">
@@ -391,6 +403,7 @@
       document.getElementById('ecological_uses_my').value = p.ecological_uses_my || '';
       document.getElementById('ecological_uses_en').value = p.ecological_uses_en || '';
       document.getElementById('uploadTarget').textContent = p.plant_id;
+      renderQrPreview();
     }
 
     function resetForm() {
@@ -399,6 +412,55 @@
       document.getElementById('plantForm').reset();
       document.getElementById('plant_id').disabled = false;
       document.getElementById('uploadTarget').textContent = '(select or enter Plant ID)';
+      renderQrPreview();
+    }
+
+    function renderQrPreview() {
+      const code = document.getElementById('qr_code').value.trim();
+      const wrap = document.getElementById('qrCanvasWrap');
+      const label = document.getElementById('qrPreviewText');
+      wrap.innerHTML = '';
+      if (!code) {
+        label.textContent = '—';
+        wrap.innerHTML = '<span style="font-size:11px;color:#94a3b8;">No code</span>';
+        return;
+      }
+      label.textContent = code;
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(wrap, {
+          text: code,
+          width: 88,
+          height: 88,
+          colorDark: '#111827',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      }
+    }
+
+    function downloadQrPng() {
+      const code = document.getElementById('qr_code').value.trim();
+      if (!code) return alert('QR Code ထည့်သွင်းပါ။');
+      const wrap = document.getElementById('qrCanvasWrap');
+      const canvas = wrap.querySelector('canvas');
+      const img = wrap.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return alert('QR Code ပုံ မထုတ်နိုင်သေးပါ။');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${code}_qr.png`;
+      a.click();
+    }
+
+    async function copyQrCode() {
+      const code = document.getElementById('qr_code').value.trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        alert('QR Code ကို ကူးယူပြီးပါပြီ: ' + code);
+      } catch {
+        alert('Copy မအောင်မြင်ပါ: ' + code);
+      }
     }
 
     async function savePlant(e) {

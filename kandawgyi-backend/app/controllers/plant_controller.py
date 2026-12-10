@@ -5,8 +5,10 @@ Delta Sync တွက်ချက်ခြင်းနှင့် `.glb` မေ�
 ပါဝင်သည်။ Routes များသည် ဤနေရာမှ Function များကိုသာ ခေါ်ယူသည်။
 """
 
+import json
 import logging
 import re
+import shutil
 from pathlib import Path
 
 import aiofiles
@@ -31,6 +33,8 @@ logger = logging.getLogger(__name__)
 
 # 3D မော်ဒယ်ဖိုင်များ သိမ်းဆည်းမည့် folder။
 MODEL_DIR = BASE_DIR / "static" / "models"
+FLUTTER_MODEL_DIR = BASE_DIR.parent / "kandawgyi" / "assets" / "models"
+SEED_DATA_PATH = BASE_DIR.parent / "kandawgyi" / "assets" / "data" / "seed_data.json"
 ALLOWED_MODEL_EXTENSIONS = {".glb"}
 ALLOWED_MODEL_CONTENT_TYPES = {
     "model/gltf-binary",
@@ -90,6 +94,39 @@ async def _get_plant_or_404(plant_id: str, include_deleted: bool = False) -> Pla
             detail=f"အပင် '{plant_id}' ကို မတွေ့ပါ။",
         )
     return plant
+
+
+async def _export_seed_data_json() -> None:
+    """Server ဒေတာ ပြောင်းလဲတိုင်း Flutter Offline Seed JSON ဖိုင်ကိုပါ အလိုအလျောက် Update လုပ်သည်။"""
+    if not SEED_DATA_PATH.parent.exists():
+        logger.debug("Seed JSON folder မတွေ့ပါ (%s); export ကို ကျော်သွားသည်။", SEED_DATA_PATH.parent)
+        return
+
+    try:
+        counts = await _zone_plant_counts()
+        zones = await Zone.find_all().sort(+Zone.order).to_list()
+        plants = await Plant.find(Plant.is_deleted == False).sort(+Plant.name_en).to_list()
+
+        plants_data = []
+        for plant in plants:
+            item = _plant_response(plant).model_dump(mode="json")
+            model_url = item.get("model_url") or ""
+            if model_url.startswith("/static/models/"):
+                item["model_url"] = f"assets/models/{Path(model_url).name}"
+            plants_data.append(item)
+
+        payload = {
+            "zones": [
+                _zone_response(zone, counts.get(zone.zone_id, 0)).model_dump(mode="json")
+                for zone in zones
+            ],
+            "plants": plants_data,
+        }
+
+        async with aiofiles.open(SEED_DATA_PATH, "w", encoding="utf-8") as f:
+            await f.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    except Exception:
+        logger.exception("seed_data.json သို့ Auto-export လုပ်ခြင်း မအောင်မြင်ပါ။")
 
 
 # ---------------------------------------------------------------------------
@@ -208,6 +245,7 @@ async def create_zone(payload: ZoneCreate) -> ZoneResponse:
     now = utcnow()
     zone = Zone(**payload.model_dump(), created_at=now, updated_at=now)
     await zone.insert()
+    await _export_seed_data_json()
     return _zone_response(zone, 0)
 
 
@@ -233,8 +271,10 @@ async def update_zone(zone_id: str, payload: ZoneUpdate) -> ZoneResponse:
             plant.zone_name_en = updated.name_en
             plant.updated_at = utcnow()
             await plant.save()
+    await _export_seed_data_json()
 
     counts = await _zone_plant_counts()
+    await _export_seed_data_json()
     return _zone_response(updated, counts.get(updated.zone_id, 0))
 
 
@@ -273,6 +313,7 @@ async def create_plant(payload: PlantCreate) -> PlantResponse:
             detail="အပင် ID သို့မဟုတ် QR Code သည် ရှိပြီးဖြစ်သည်။",
         ) from exc
 
+    await _export_seed_data_json()
     return _plant_response(plant)
 
 
@@ -305,6 +346,7 @@ async def update_plant(plant_id: str, payload: PlantUpdate) -> PlantResponse:
     merged["updated_at"] = utcnow()
     updated = Plant.model_validate(merged)
     await updated.save()
+    await _export_seed_data_json()
     return _plant_response(updated)
 
 
@@ -319,6 +361,7 @@ async def soft_delete_plant(plant_id: str) -> None:
     plant.deleted_at = utcnow()
     plant.updated_at = utcnow()
     await plant.save()
+    await _export_seed_data_json()
 
 
 # ---------------------------------------------------------------------------
@@ -453,6 +496,12 @@ async def upload_plant_model(plant_id: str, file: UploadFile) -> tuple[str, floa
     plant.model_size_mb = size_mb
     plant.updated_at = utcnow()
     await plant.save()
+
+    if FLUTTER_MODEL_DIR.parent.exists():
+        FLUTTER_MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(destination, FLUTTER_MODEL_DIR / filename)
+
+    await _export_seed_data_json()
 
     return model_url, size_mb
 
