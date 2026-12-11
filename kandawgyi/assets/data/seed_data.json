@@ -206,8 +206,8 @@
       "ecological_uses_my": "ဥယျာဉ်အလှဆင်မှုနှင့် ဇီဝမျိုးစုံမှုအတွက် အထောက်အကူပြုသည်။",
       "ecological_uses_en": "Supports garden aesthetics and biodiversity.",
       "image_url": null,
-      "model_url": "assets/models/rose.glb",
-      "model_size_mb": 0.08,
+      "model_url": "assets/models/rose_02-1796962883.glb",
+      "model_size_mb": 1.77,
       "hotspots": [
         {
           "hotspot_id": "petal",
@@ -223,7 +223,7 @@
       ],
       "id": "6b12d23cdd5a103281d5ea82",
       "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "updated_at": "2026-12-11T04:21:24.002000",
       "is_deleted": false
     },
     {
