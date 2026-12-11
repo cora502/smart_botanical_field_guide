@@ -21,15 +21,6 @@ class ModelCacheService {
 
   static const int maxModelBytes = 5 * 1024 * 1024; // NFR-01: 5 MB
 
-  /// App ထဲတွင် ပါဝင်သော မော်ဒယ်ဖိုင်များ။
-  static const Set<String> _bundledAssets = {
-    'orchid.glb',
-    'rose.glb',
-    'medicinal.glb',
-    'waterlily.glb',
-    'sample_plant.glb',
-  };
-
   final Dio _dio;
   final ConnectivityService _connectivity;
   final Map<String, bool> _assetAvailability = {};
@@ -188,7 +179,7 @@ class ModelCacheService {
 
   /// Asset ဖိုင်ရှိ/မရှိ တစ်ကြိမ်သာ စစ်ဆေးပြီး မှတ်ထားသည်။
   Future<bool> _assetExists(String fileName) async {
-    if (_bundledAssets.contains(fileName) == false) return false;
+    if (fileName.isEmpty) return false;
     final cached = _assetAvailability[fileName];
     if (cached != null) return cached;
     try {

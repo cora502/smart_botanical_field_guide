@@ -71,8 +71,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 3D `.glb` ဖိုင်များကို `/static/models/...` မှ ဝန်ဆောင်မှုပေးသည်။
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+# 3D `.glb` ဖိုင်များကို `/static/models/...` မှ CORS Header နှင့်တကွ ဝန်ဆောင်မှုပေးသည်။
+class CORSStaticFiles(StaticFiles):
+    """Static ဖိုင်များအတွက် Access-Control-Allow-Origin: * Header ထည့်ပေးသော StaticFiles။"""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers.setdefault("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+        response.headers.setdefault("Access-Control-Allow-Headers", "*")
+        return response
+
+
+app.mount("/static", CORSStaticFiles(directory=str(STATIC_DIR)), name="static")
 
 app.include_router(router)
 

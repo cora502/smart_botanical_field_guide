@@ -3,6 +3,5 @@ __pycache__/
 *.py[cod]
 .env
 .static/
-static/models/*.glb
 .pytest_cache/
 .mypy_cache/

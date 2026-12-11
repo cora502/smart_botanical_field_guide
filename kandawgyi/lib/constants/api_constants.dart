@@ -25,12 +25,20 @@ class ApiConstants {
   static const Duration connectTimeout = Duration(seconds: 12);
   static const Duration receiveTimeout = Duration(seconds: 20);
 
-  /// Backend မှ ပြန်ပေးသော Relative URL (ဥပမာ `/static/models/a.glb`) ကို
-  /// အပြည့်အစုံ URL အဖြစ် ပြောင်းသည်။
+  /// Backend မှ ပြန်ပေးသော Relative URL (ဥပမာ `/static/models/a.glb`) သို့မဟုတ်
+  /// Localhost URL များကို Render Backend URL အဖြစ် ပြောင်းသည်။
   static String resolveUrl(String url) {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return trimmed;
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri != null &&
+          (uri.host == '127.0.0.1' || uri.host == 'localhost') &&
+          !baseUrl.contains('127.0.0.1') &&
+          !baseUrl.contains('localhost')) {
+        final query = uri.hasQuery ? '?${uri.query}' : '';
+        return '$baseUrl${uri.path}$query';
+      }
       return trimmed;
     }
     if (trimmed.startsWith('/')) return '$baseUrl$trimmed';
