@@ -21,6 +21,7 @@ from app.config.database import (
 from app.controllers.plant_controller import seed_database
 from app.routes.plant_routes import router
 from app.schemas.plant_schema import HealthResponse
+from app.services.botanical_rag import botanical_rag
 from app.services.plant_identifier import plant_identifier
 
 logging.basicConfig(
@@ -49,6 +50,11 @@ async def lifespan(app: FastAPI):
         plant_identifier.load()
     except Exception:  # noqa: BLE001 - AI assets မရှိသေးပါက Server ဆက်လည်ပတ်စေရန်
         logger.exception("ONNX Plant Identifier ဖွင့်လှစ်မှု မအောင်မြင်ပါ။")
+
+    try:
+        await botanical_rag.refresh_index()
+    except Exception:  # noqa: BLE001 - Gemini offline ဖြစ်လည်း Server ဆက်လည်ပတ်စေရန်
+        logger.exception("RAG Botanical Guide index startup refresh failed.")
 
     yield
 

@@ -341,5 +341,93 @@ class PlantIdentifyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(empty_ctx.exception.status_code, 400)
 
 
+class BotanicalRagTests(unittest.IsolatedAsyncioTestCase):
+    """Verify catalog query detection, full-catalog system context, and uncapped catalog retrieval."""
+
+    def test_catalog_query_keywords_burmese_and_english(self) -> None:
+        from app.services.botanical_rag import _is_catalog_query
+
+        positive_queries = [
+            "ဘာပင်တွေရှိလဲ",
+            "ဘာအပင်တွေရှိလဲ",
+            "ဘယ်အပင်တွေရှိလဲ",
+            "အပင်တွေပြပါ",
+            "အားလုံးပြပါ",
+            "ဘယ်နှစ်ပင်ရှိလဲ",
+            "စာရင်းပြပါ",
+            "what plants are here",
+            "list",
+            "all plants",
+            "how many",
+        ]
+        for query in positive_queries:
+            with self.subTest(query=query):
+                self.assertTrue(_is_catalog_query(query))
+
+        self.assertFalse(_is_catalog_query("specialist orchid care"))
+
+    async def test_answer_question_catalog_uncapped_and_system_context_always_present(self) -> None:
+        import numpy as np
+        from app.services.botanical_rag import BotanicalRagService, TOP_K
+
+        service = BotanicalRagService()
+        zones = [
+            {
+                "zone_id": "orchid",
+                "name_en": "Orchid Garden",
+                "name_my": "သစ်ခွဥယျာဉ်",
+                "description_en": "Orchid zone",
+            }
+        ]
+        plants = [
+            {
+                "plant_id": f"plant_{i}",
+                "name_en": f"Plant {i}",
+                "name_my": f"အပင် {i}",
+                "scientific_name": f"Species {i}",
+                "zone_id": "orchid",
+            }
+            for i in range(5)
+        ]
+
+        captured_calls: list[dict] = []
+
+        def fake_generate_content(*, model, contents, config):
+            captured_calls.append({"model": model, "contents": contents, "config": config})
+            return SimpleNamespace(text="• Plant 0\n• Plant 1\n• Plant 2\n• Plant 3\n• Plant 4")
+
+        fake_client = SimpleNamespace(
+            models=SimpleNamespace(generate_content=fake_generate_content)
+        )
+
+        with (
+            patch.object(service, "_get_client", return_value=fake_client),
+            patch.object(service, "_load_garden_data", new=AsyncMock(return_value=(zones, plants))),
+            patch.object(
+                service,
+                "_ensure_embeddings",
+                return_value=np.eye(5, dtype=np.float32),
+            ),
+            patch.object(
+                service,
+                "_embed_text",
+                return_value=[1.0, 0.0, 0.0, 0.0, 0.0],
+            ),
+        ):
+            catalog_res = await service.answer_question("ဘာပင်တွေရှိလဲ")
+            specific_res = await service.answer_question("Tell me about Plant 0")
+
+        self.assertEqual(len(catalog_res.sources), 5)
+        self.assertIn("ALL 5 PLANTS FROM DATABASE:", captured_calls[0]["contents"])
+        self.assertIn("COMPLETE GARDEN PLANT CATALOG:", captured_calls[0]["config"].system_instruction)
+        self.assertIn("TOTAL PLANTS IN DATABASE: 5", captured_calls[0]["config"].system_instruction)
+        self.assertIn("အပင် 4 / Plant 4 (Species 4)", captured_calls[0]["config"].system_instruction)
+
+        self.assertEqual(len(specific_res.sources), TOP_K)
+        self.assertIn("TOP 3 RETRIEVED PLANTS FROM DATABASE:", captured_calls[1]["contents"])
+        self.assertIn("COMPLETE GARDEN PLANT CATALOG:", captured_calls[1]["config"].system_instruction)
+        self.assertIn("အပင် 4 / Plant 4 (Species 4)", captured_calls[1]["config"].system_instruction)
+
+
 if __name__ == "__main__":
     unittest.main()

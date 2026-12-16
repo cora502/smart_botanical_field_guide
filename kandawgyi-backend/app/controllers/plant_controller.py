@@ -132,6 +132,11 @@ async def _export_seed_data_json() -> None:
     except Exception:
         logger.exception("seed_data.json သို့ Auto-export လုပ်ခြင်း မအောင်မြင်ပါ။")
 
+    try:
+        await botanical_rag.refresh_index()
+    except Exception:
+        logger.exception("RAG index auto-refresh failed after data update.")
+
 
 # ---------------------------------------------------------------------------
 # အပင်စာရင်း ရှာဖွေခြင်း (FR-04)

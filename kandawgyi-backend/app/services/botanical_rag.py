@@ -38,7 +38,8 @@ STRICT RULES:
    - If the user asks in English, reply clearly and politely in English.
 5. Keep your answer helpful, accurate, and concise.
 6. Formatting rule: Do NOT use Markdown formatting (no **, *, #, or backticks). Write clean plain text using simple bullet dots (• ) and "Label: Value" lines.
-7. Navigation rule: When the user asks for directions or location, keep it concise (1-2 clear sentences) starting from the Entrance (ဥယျာဉ်ဝင်ပေါက်) along the Main Pathway (အလယ်လမ်းမကြီး), referencing ONLY landmarks and neighboring zones visible on the map, followed by notable plants in that zone. Keep the entire reply 100% in the user's language (no mixed English labels/landmarks when answering in Burmese)."""
+7. Navigation rule: When the user asks for directions or location, keep it concise (1-2 clear sentences) starting from the Entrance (ဥယျာဉ်ဝင်ပေါက်) along the Main Pathway (အလယ်လမ်းမကြီး), referencing ONLY landmarks and neighboring zones visible on the map, followed by notable plants in that zone. Keep the entire reply 100% in the user's language (no mixed English labels/landmarks when answering in Burmese).
+8. Catalog rule: When a COMPLETE GARDEN PLANT CATALOG is provided for a general listing or count question, summarize naturally in the user's language (for example grouped by zone or a clean bulleted list) instead of a rigid "Plant 1:" template."""
 
 
 @dataclass
@@ -150,9 +151,98 @@ ZONE_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 
+CATALOG_KEYWORDS = (
+    "ဘာပင်",
+    "ဘာအပင်",
+    "ဘယ်အပင်",
+    "အပင်အားလုံး",
+    "အပင်တွေ",
+    "အားလုံး",
+    "ဘယ်နှစ်ပင်",
+    "ဘယ်နှပင်",
+    "စာရင်း",
+    "အပင်စာရင်း",
+    "list plants",
+    "list",
+    "all plants",
+    "what plants",
+    "which plants",
+    "how many plants",
+    "how many",
+    "available plants",
+    "plant catalog",
+    "species list",
+)
+
+
 def _contains_burmese(text: str) -> bool:
     """Return True if the text contains Myanmar Unicode characters."""
     return bool(re.search(r"[\u1000-\u109F]", text))
+
+
+def _is_catalog_query(question: str) -> bool:
+    """Detect broad plant-listing or count questions."""
+    lower = question.lower()
+    for kw in CATALOG_KEYWORDS:
+        if kw.isascii():
+            if re.search(rf"\b{re.escape(kw)}\b", lower):
+                return True
+        elif kw in question:
+            return True
+    return False
+
+
+def _format_catalog_summary(
+    plants: list[dict[str, Any]],
+    zone_map: dict[str, dict[str, Any]],
+) -> str:
+    """Build a compact catalog summary of all plants with Burmese, English, scientific, and zone names."""
+    lines = [f"TOTAL PLANTS IN DATABASE: {len(plants)}"]
+    for plant in plants:
+        zone = zone_map.get(str(plant.get("zone_id", "")), {})
+        zone_en = plant.get("zone_name_en") or zone.get("name_en", "")
+        zone_my = plant.get("zone_name_my") or zone.get("name_my", "")
+        lines.append(
+            f"- {plant.get('name_my', '')} / {plant.get('name_en', '')} "
+            f"({plant.get('scientific_name', '')}) — Zone: {zone_my} / {zone_en}"
+        )
+    return "\n".join(lines)
+
+
+def _build_catalog_fallback(
+    plants: list[dict[str, Any]],
+    zones: list[dict[str, Any]],
+    is_burmese: bool,
+) -> str:
+    """Build a natural plain-text catalog summary if Gemini is unavailable."""
+    by_zone: dict[str, list[dict[str, Any]]] = {}
+    for plant in plants:
+        by_zone.setdefault(str(plant.get("zone_id", "")), []).append(plant)
+
+    if is_burmese:
+        lines = [f"ကန်တော်ကြီးဥယျာဉ် ဒေတာဘေ့စ်တွင် စုစုပေါင်း အပင် {len(plants)} မျိုး ရှိပါသည်-"]
+        for zone in zones:
+            zid = str(zone.get("zone_id", ""))
+            z_plants = by_zone.get(zid, [])
+            if not z_plants:
+                continue
+            lines.append("")
+            lines.append(f"{zone.get('name_my', zid)}:")
+            for p in z_plants:
+                lines.append(f"• {p.get('name_my', '')} ({p.get('scientific_name', '')})")
+        return "\n".join(lines).strip()
+
+    lines = [f"There are {len(plants)} plants in the Kandawgyi Botanical Garden database:"]
+    for zone in zones:
+        zid = str(zone.get("zone_id", ""))
+        z_plants = by_zone.get(zid, [])
+        if not z_plants:
+            continue
+        lines.append("")
+        lines.append(f"{zone.get('name_en', zid)}:")
+        for p in z_plants:
+            lines.append(f"• {p.get('name_en', '')} ({p.get('scientific_name', '')})")
+    return "\n".join(lines).strip()
 
 
 def _is_navigation_query(question: str) -> bool:
@@ -397,14 +487,19 @@ class BotanicalRagService:
         client: genai.Client,
         action: str,
         preferred: tuple[str, ...],
+        exclude: str | None = None,
     ) -> str | None:
         """Inspect client.models.list() for the first model supporting `action`."""
+        excluded_short = (exclude or "").removeprefix("models/")
         candidates: list[str] = []
         for model in client.models.list():
             actions = getattr(model, "supported_actions", None) or []
             name = getattr(model, "name", "") or ""
-            if name and action in actions:
-                candidates.append(name)
+            if not name or action not in actions:
+                continue
+            if excluded_short and name.removeprefix("models/") == excluded_short:
+                continue
+            candidates.append(name)
         if not candidates:
             return None
         for pref in preferred:
@@ -450,8 +545,13 @@ class BotanicalRagService:
         docs: list[_PlantDoc],
     ) -> np.ndarray:
         self._load_cache()
+        active_ids = {doc.plant_id for doc in docs}
+        stale_ids = [pid for pid in self._cache if pid not in active_ids]
+        cache_dirty = bool(stale_ids)
+        for pid in stale_ids:
+            self._cache.pop(pid, None)
+
         vectors: list[list[float]] = []
-        cache_dirty = False
 
         for doc in docs:
             cached = self._cache.get(doc.plant_id)
@@ -468,16 +568,11 @@ class BotanicalRagService:
 
         return np.asarray(vectors, dtype=np.float32)
 
-    async def answer_question(self, question: str) -> ChatResponse:
-        """Retrieve top-3 relevant plants and generate a grounded answer."""
-        client = self._get_client()
-        zones, plants = await self._load_garden_data()
-        if not plants:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="No plant data available in the garden database.",
-            )
-
+    def _build_plant_docs(
+        self,
+        zones: list[dict[str, Any]],
+        plants: list[dict[str, Any]],
+    ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], list[_PlantDoc]]:
         zone_map = {str(z.get("zone_id", "")): _enrich_zone(z) for z in zones}
         enriched_zones = list(zone_map.values())
         docs: list[_PlantDoc] = []
@@ -493,6 +588,41 @@ class BotanicalRagService:
                     content_hash=content_hash,
                 )
             )
+        return zone_map, enriched_zones, docs
+
+    def invalidate_cache(self) -> None:
+        """Clear in-memory cache so the next query reloads fresh embeddings."""
+        self._cache = {}
+        self._cache_loaded = False
+
+    async def refresh_index(self) -> int:
+        """Load all active plants from MongoDB (or seed fallback) and refresh embeddings."""
+        zones, plants = await self._load_garden_data()
+        if not plants:
+            return 0
+        if not (settings.gemini_api_key or "").strip():
+            logger.info("Skipping RAG embedding refresh: GEMINI_API_KEY not configured.")
+            return len(plants)
+        client = self._get_client()
+        _, _, docs = self._build_plant_docs(zones, plants)
+        self._ensure_embeddings(client, docs)
+        logger.info("RAG index refreshed for %d plants.", len(docs))
+        return len(docs)
+
+    async def answer_question(self, question: str) -> ChatResponse:
+        """Retrieve relevant plants (or all plants for catalog queries) and generate a grounded answer."""
+        client = self._get_client()
+        zones, plants = await self._load_garden_data()
+        if not plants:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No plant data available in the garden database.",
+            )
+
+        zone_map, enriched_zones, docs = self._build_plant_docs(zones, plants)
+        is_nav = _is_navigation_query(question)
+        is_catalog = _is_catalog_query(question)
+        catalog_summary = _format_catalog_summary(plants, zone_map)
 
         try:
             doc_matrix = self._ensure_embeddings(client, docs)
@@ -500,7 +630,7 @@ class BotanicalRagService:
         except Exception as exc:
             logger.exception("Gemini embedding error")
             direct_zone = _match_zone_for_question(question, enriched_zones, plants, [])
-            if direct_zone is not None and _is_navigation_query(question):
+            if direct_zone is not None and is_nav:
                 return ChatResponse(
                     answer=_build_navigation_fallback(
                         direct_zone,
@@ -512,17 +642,35 @@ class BotanicalRagService:
                     zone_name_en=str(direct_zone.get("name_en")),
                     zone_name_my=str(direct_zone.get("name_my")),
                 )
+            if is_catalog:
+                return ChatResponse(
+                    answer=_build_catalog_fallback(
+                        plants,
+                        enriched_zones,
+                        is_burmese=_contains_burmese(question),
+                    ),
+                    sources=[
+                        ChatSource(
+                            plant_id=doc.plant_id,
+                            name_en=doc.name_en,
+                            name_my=doc.name_my,
+                            score=1.0,
+                        )
+                        for doc in docs
+                    ],
+                )
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"Failed to compute embeddings: {exc}",
             ) from exc
 
         scores = _cosine_similarity(query_vec, doc_matrix)
-        top_indices = np.argsort(scores)[::-1][:TOP_K]
+        ranked_indices = np.argsort(scores)[::-1]
+        selected_indices = ranked_indices if is_catalog else ranked_indices[:TOP_K]
 
         sources: list[ChatSource] = []
         context_blocks: list[str] = []
-        for idx in top_indices:
+        for idx in selected_indices:
             doc = docs[int(idx)]
             score = float(scores[int(idx)])
             sources.append(
@@ -541,7 +689,6 @@ class BotanicalRagService:
             plants,
             [s.plant_id for s in sources],
         )
-        is_nav = _is_navigation_query(question)
 
         zone_summary = "\n".join(
             f"- {z.get('name_en', '')} ({z.get('name_my', '')}): {z.get('description_en', '')} | "
@@ -569,16 +716,26 @@ class BotanicalRagService:
                 f"Navigation Query Detected: {is_nav}"
             )
 
+        plants_heading = (
+            f"ALL {len(context_blocks)} PLANTS FROM DATABASE:"
+            if is_catalog
+            else f"TOP {len(context_blocks)} RETRIEVED PLANTS FROM DATABASE:"
+        )
         prompt = (
             f"GARDEN ZONES:\n{zone_summary}{nav_block}\n\n"
-            f"TOP {len(context_blocks)} RETRIEVED PLANTS FROM DATABASE:\n\n"
+            f"{plants_heading}\n\n"
             + "\n\n---\n\n".join(context_blocks)
             + f"\n\nUSER QUESTION ({lang_hint}):\n{question}"
         )
 
+        system_instruction = (
+            f"{SYSTEM_INSTRUCTION}\n\n"
+            f"COMPLETE GARDEN PLANT CATALOG:\n{catalog_summary}"
+        )
+
         try:
             config = types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
+                system_instruction=system_instruction,
                 temperature=0.2,
             )
             try:
@@ -594,11 +751,12 @@ class BotanicalRagService:
                     client,
                     action="generateContent",
                     preferred=(
-                        "gemini-2.5-flash-lite",
-                        "gemini-2.0-flash",
                         "gemini-3.5-flash-lite",
+                        "gemini-2.5-flash-lite",
                         "gemini-2.5-flash",
+                        "gemini-2.0-flash",
                     ),
+                    exclude=self._generation_model,
                 )
                 if not fallback or fallback == self._generation_model:
                     raise
@@ -616,11 +774,17 @@ class BotanicalRagService:
                 )
             answer = (response.text or "").strip()
         except Exception as exc:
-            logger.exception("Gemini generation error")
+            logger.exception("Gemini generation failed (model=%s): %s", self._generation_model, exc)
             if matched_zone is not None and is_nav:
                 answer = _build_navigation_fallback(
                     matched_zone,
                     plants,
+                    is_burmese=_contains_burmese(question),
+                )
+            elif is_catalog:
+                answer = _build_catalog_fallback(
+                    plants,
+                    enriched_zones,
                     is_burmese=_contains_burmese(question),
                 )
             else:
@@ -634,6 +798,12 @@ class BotanicalRagService:
                 answer = _build_navigation_fallback(
                     matched_zone,
                     plants,
+                    is_burmese=_contains_burmese(question),
+                )
+            elif is_catalog:
+                answer = _build_catalog_fallback(
+                    plants,
+                    enriched_zones,
                     is_burmese=_contains_burmese(question),
                 )
             else:
@@ -654,4 +824,10 @@ class BotanicalRagService:
         )
 
 
+    async def ask(self, question: str) -> ChatResponse:
+        """Alias for answer_question()."""
+        return await self.answer_question(question)
+
+
+BotanicalRAG = BotanicalRagService
 botanical_rag = BotanicalRagService()
