@@ -13,9 +13,12 @@ from fastapi.security import APIKeyHeader
 from app.config import settings
 from app.controllers import plant_controller
 from app.schemas.plant_schema import (
+    ChatRequest,
+    ChatResponse,
     MessageResponse,
     ModelUploadResponse,
     PlantCreate,
+    PlantIdentifyResponse,
     PlantListResponse,
     PlantResponse,
     PlantUpdate,
@@ -227,3 +230,30 @@ async def sync_mobile_cache(payload: SyncRequest) -> SyncResponse:
     Response ရှိ `server_time` ကို နောက်တစ်ကြိမ် Sync အတွက် သိမ်းထားရမည်။
     """
     return await plant_controller.sync_data(payload)
+
+
+# ---------------------------------------------------------------------------
+# AI Plant Recognition (Few-Shot ONNX)
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/identify",
+    response_model=PlantIdentifyResponse,
+    summary="ဓာတ်ပုံဖြင့် အပင်ခွဲခြားခြင်း (AI)",
+)
+async def identify_plant(
+    file: UploadFile = File(..., description="ခွဲခြားလိုသော အပင်ဓာတ်ပုံ"),
+) -> PlantIdentifyResponse:
+    """ONNX Few-Shot Embedding နှင့် Cosine Similarity ဖြင့် အပင်ကို ခွဲခြားသည်။"""
+    return await plant_controller.identify_plant_from_image(file)
+
+
+@router.post(
+    "/chat",
+    response_model=ChatResponse,
+    summary="AI Botanical Tour Guide (RAG)",
+)
+async def chat_botanical_guide(payload: ChatRequest) -> ChatResponse:
+    """ကန်တော်ကြီးဥယျာဉ် အပင်ဒေတာဘေ့စ်ကို အခြေခံ၍ မေးခွန်းများကို ဖြေကြားသည်။"""
+    return await plant_controller.chat_with_botanical_guide(payload.question)

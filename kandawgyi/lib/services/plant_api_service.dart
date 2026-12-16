@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../constants/api_constants.dart';
 import '../models/models.dart';
@@ -98,6 +99,35 @@ class PlantApiService {
         },
       );
       return SyncResultModel.fromJson(response.data ?? const {});
+    });
+  }
+
+  /// Upload a plant photo for AI identification (`POST /api/v1/identify`).
+  Future<PlantIdentifyResultModel> identifyPlant(XFile imageFile) async {
+    return _guard(() async {
+      final bytes = await imageFile.readAsBytes();
+      final fileName =
+          imageFile.name.isNotEmpty ? imageFile.name : 'plant_photo.jpg';
+      final formData = FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: fileName),
+      });
+      final response = await _dio.post<Map<String, dynamic>>(
+        ApiConstants.identify,
+        data: formData,
+      );
+      return PlantIdentifyResultModel.fromJson(response.data ?? const {});
+    });
+  }
+
+  /// Ask the AI Botanical Tour Guide (`POST /api/v1/chat`).
+  Future<ChatResponseModel> askBotanicalGuide(String question) async {
+    return _guard(() async {
+      final response = await _dio.post<Map<String, dynamic>>(
+        ApiConstants.chat,
+        data: {'question': question.trim()},
+        options: Options(receiveTimeout: const Duration(seconds: 35)),
+      );
+      return ChatResponseModel.fromJson(response.data ?? const {});
     });
   }
 

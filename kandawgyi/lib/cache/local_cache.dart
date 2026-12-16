@@ -11,7 +11,7 @@ class LocalCache {
 
   final SharedPreferences _prefs;
 
-  static const String _plantsKey = 'cache.plants.v1';
+  static const String _plantsKey = 'cache.plants.v2';
   static const String _zonesKey = 'cache.zones.v1';
   static const String _lastSyncKey = 'cache.last_sync.v1';
   static const String _localeKey = 'settings.locale.v1';

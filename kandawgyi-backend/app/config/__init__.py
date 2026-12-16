@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # Admin လုပ်ဆောင်ချက်များအတွက် လျှို့ဝှက် Key။
     api_key: str = "kandawgyi-secret-key-change-me"
 
+    # Gemini AI Botanical Tour Guide (RAG) API Key။
+    gemini_api_key: str = ""
+
     # "*" ဖြစ်ပါက အားလုံးကို ခွင့်ပြုမည်။ ထုတ်လုပ်ရေးတွင် သတ်မှတ် Domain များ ထည့်ပါ။
     cors_origins: str = "*"
 

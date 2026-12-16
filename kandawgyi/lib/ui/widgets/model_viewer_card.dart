@@ -10,6 +10,7 @@ import '../../constants/app_strings.dart';
 import '../../models/hotspot_model.dart';
 import '../../models/plant_model.dart';
 import '../../repositories/plant_repository.dart';
+import 'hotspot_web_listener.dart';
 
 /// `.glb` 3D မော်ဒယ်ကို ၃၆၀° လှည့်ကြည့်နိုင်ပြီး Hotspot များကို
 /// နှိပ်ကြည့်နိုင်သော Viewer Widget (FR-02)။
@@ -101,6 +102,7 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
   bool _viewerReady = kIsWeb;
   String? _viewerError;
   Timer? _readyFallbackTimer;
+  VoidCallback? _removeWebHotspotListener;
 
   static const String _viewerBridgeScript = '''
 (function () {
@@ -133,13 +135,75 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
       report('error:' + (ev && ev.detail ? JSON.stringify(ev.detail) : 'model-load-failed'));
     });
   }
+  mv.addEventListener('click', function (ev) {
+    if (!ev.target || !ev.target.closest || !ev.target.closest('.Hotspot')) {
+      var pins = mv.querySelectorAll('.Hotspot');
+      for (var j = 0; j < pins.length; j++) {
+        pins[j].classList.remove('is-open');
+      }
+    }
+  });
 })();
+''';
+
+  static const String _hotspotsCss = '''
+.Hotspot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(27, 94, 32, 0.94);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.Hotspot:focus {
+  outline: none;
+}
+.mv-pin-num {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.HotspotAnnotation {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f2a1e;
+  border: 1px solid #dce5d8;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  z-index: 10;
+}
+.Hotspot.is-open .HotspotAnnotation,
+.Hotspot:focus .HotspotAnnotation {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
 ''';
 
   @override
   void initState() {
     super.initState();
     _source = _resolveSource();
+    _removeWebHotspotListener = listenForWebHotspotMessages(_handleHotspotTap);
     if (!kIsWeb) _armReadyFallback();
   }
 
@@ -158,6 +222,7 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
   @override
   void dispose() {
     _readyFallbackTimer?.cancel();
+    _removeWebHotspotListener?.call();
     super.dispose();
   }
 
@@ -182,6 +247,22 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
     });
   }
 
+  void _handleHotspotTap(String hotspotIdOrIndex) {
+    if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final hotspots = widget.plant.hotspots;
+    for (final hotspot in hotspots) {
+      if (hotspot.hotspotId == hotspotIdOrIndex) {
+        ModelViewerCard.showHotspotSheet(context, hotspot);
+        return;
+      }
+    }
+    final index = int.tryParse(hotspotIdOrIndex);
+    if (index != null && index >= 0 && index < hotspots.length) {
+      ModelViewerCard.showHotspotSheet(context, hotspots[index]);
+    }
+  }
+
   void _onBridgeMessage(String message) {
     if (!mounted) return;
     if (message == 'ready') {
@@ -192,6 +273,8 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
           _viewerError = null;
         });
       }
+    } else if (message.startsWith('hotspot:')) {
+      _handleHotspotTap(message.substring(8));
     } else if (message.startsWith('error:')) {
       _readyFallbackTimer?.cancel();
       setState(() {
@@ -237,171 +320,190 @@ class _ModelViewerCardState extends State<ModelViewerCard> {
     );
   }
 
-  Widget _buildViewer(BuildContext context, String source) {
-    final strings = context.strings;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            ModelViewer(
-              key: ValueKey('$source-$_autoRotate'),
-              id: 'plant-viewer',
-              src: source,
-              alt: widget.plant.name(strings.isMyanmar),
-              backgroundColor: AppColors.modelBackground,
-              loading: Loading.eager,
-              reveal: Reveal.auto,
-              cameraControls: true,
-              disableZoom: false,
-              autoRotate: _autoRotate,
-              cameraOrbit: '25deg 68deg 105%',
-              environmentImage: 'neutral',
-              debugLogging: kDebugMode,
-              exposure: 1.08,
-              interactionPrompt: InteractionPrompt.none,
-              relatedJs: kIsWeb ? null : _viewerBridgeScript,
-              javascriptChannels: kIsWeb
-                  ? null
-                  : {
-                      JavascriptChannel(
-                        'ModelViewerBridge',
-                        onMessageReceived: (msg) =>
-                            _onBridgeMessage(msg.message),
-                      ),
-                    },
-            ),
-            if (!_viewerReady)
-              IgnorePointer(
-                child: Container(
-                  color: AppColors.modelBackground.withValues(alpha: 0.72),
-                  child: _ModelLoading(plant: widget.plant),
-                ),
-              ),
-            // အပေါ်ဘယ် 3D အမှတ်အသား
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const _ViewerBadge(
-                    icon: Icons.view_in_ar_rounded,
-                    label: '360° 3D',
-                  ),
-                  if (widget.plant.modelSizeMb > 0) ...[
-                    const SizedBox(width: 6),
-                    _ViewerBadge(
-                      icon: Icons.sd_storage_outlined,
-                      label: '${widget.plant.modelSizeMb.toStringAsFixed(2)} MB',
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Positioned(
-              top: 12,
-              right: 12,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ViewerAction(
-                    tooltip: context.tr('အလိုအလျောက်လှည့်ရန်', 'Auto-rotate'),
-                    icon: _autoRotate
-                        ? Icons.pause_circle_outline_rounded
-                        : Icons.rotate_right_rounded,
-                    active: _autoRotate,
-                    onTap: () => setState(() => _autoRotate = !_autoRotate),
-                  ),
-                  if (widget.allowFullscreen) ...[
-                    const SizedBox(width: 6),
-                    _ViewerAction(
-                      tooltip: context.tr('မျက်နှာပြင်အပြည့်', 'Fullscreen'),
-                      icon: Icons.fullscreen_rounded,
-                      onTap: _openFullscreen,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            // Hotspot အမှတ်အသားများ
-            for (var index = 0; index < widget.plant.hotspots.length; index++)
-              _positionedHotspot(
-                constraints,
-                widget.plant.hotspots[index],
-                index + 1,
-              ),
-            // အောက်ခြေ အကြံပြုချက်
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 26, 14, 12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        AppColors.textPrimary.withValues(alpha: 0.55),
-                      ],
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.threesixty_rounded,
-                        color: Colors.white,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          strings.viewerHint,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
+  String _hotspotsKey(List<HotspotModel> hotspots) {
+    return hotspots
+        .map(
+          (h) =>
+              '${h.hotspotId}:${h.positionX}:${h.positionY}:${h.positionZ}:${h.normalX}:${h.normalY}:${h.normalZ}:${h.titleEn}:${h.titleMy}:${h.order}',
+        )
+        .join('|');
   }
 
-  Widget _positionedHotspot(
-    BoxConstraints constraints,
-    HotspotModel hotspot,
-    int number,
-  ) {
-    const size = 38.0;
-    final left = (hotspot.positionX * constraints.maxWidth - size / 2).clamp(
-      4.0,
-      constraints.maxWidth - size - 4,
-    );
-    final top = (hotspot.positionY * constraints.maxHeight - size / 2).clamp(
-      50.0,
-      constraints.maxHeight - size - 36,
+  String _escapeHtml(String value) {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+  }
+
+  String _hotspotsHtml(List<HotspotModel> hotspots, bool isMyanmar) {
+    if (hotspots.isEmpty) return '';
+    final buffer = StringBuffer();
+    for (var index = 0; index < hotspots.length; index++) {
+      final hotspot = hotspots[index];
+      final safeId = _escapeHtml(hotspot.hotspotId);
+      final safeLabel = _escapeHtml(hotspot.title(isMyanmar));
+      buffer.writeln(
+        '<button class="Hotspot" '
+        'slot="hotspot-$safeId" '
+        'data-position="${hotspot.positionX}m ${hotspot.positionY}m ${hotspot.positionZ}m" '
+        'data-normal="${hotspot.normalX}m ${hotspot.normalY}m ${hotspot.normalZ}m" '
+        'data-hotspot-id="$safeId" '
+        'data-hotspot-index="$index" '
+        'type="button" '
+        'tabindex="0" '
+        'onclick="event.stopPropagation();var id=this.getAttribute(\'data-hotspot-id\');var w=this.classList.contains(\'is-open\');var r=this.closest(\'model-viewer\')||document;var a=r.querySelectorAll(\'.Hotspot\');for(var i=0;i&lt;a.length;i++){a[i].classList.remove(\'is-open\');}if(!w){this.classList.add(\'is-open\');}else{this.blur();}if(id){if(window.HotspotChannel&amp;&amp;window.HotspotChannel.postMessage){window.HotspotChannel.postMessage(id);}try{window.parent.postMessage(\'kandawgyi-hotspot:\'+id,\'*\');}catch(e){}}">'
+        '<span class="mv-pin-num">${index + 1}</span>'
+        '<div class="HotspotAnnotation">$safeLabel</div>'
+        '</button>',
+      );
+    }
+    return buffer.toString();
+  }
+
+  Widget _buildViewer(BuildContext context, String source) {
+    final strings = context.strings;
+    final hotspotsKey = _hotspotsKey(widget.plant.hotspots);
+    final hotspotsHtml = _hotspotsHtml(
+      widget.plant.hotspots,
+      strings.isMyanmar,
     );
 
-    return Positioned(
-      left: left,
-      top: top,
-      child: _HotspotMarker(
-        number: number,
-        hotspot: hotspot,
-        onTap: () => ModelViewerCard.showHotspotSheet(context, hotspot),
-      ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ModelViewer(
+          key: ValueKey(
+            '$source-$_autoRotate-${strings.isMyanmar}-$hotspotsKey',
+          ),
+          id: 'plant-viewer',
+          src: source,
+          alt: widget.plant.name(strings.isMyanmar),
+          backgroundColor: AppColors.modelBackground,
+          loading: Loading.eager,
+          reveal: Reveal.auto,
+          cameraControls: true,
+          disableZoom: false,
+          autoRotate: _autoRotate,
+          cameraOrbit: '25deg 68deg 105%',
+          environmentImage: 'neutral',
+          debugLogging: kDebugMode,
+          exposure: 1.08,
+          interactionPrompt: InteractionPrompt.none,
+          innerModelViewerHtml: hotspotsHtml.isEmpty ? null : hotspotsHtml,
+          relatedCss: hotspotsHtml.isEmpty ? null : _hotspotsCss,
+          relatedJs: kIsWeb ? null : _viewerBridgeScript,
+          javascriptChannels: kIsWeb
+              ? null
+              : {
+                  JavascriptChannel(
+                    'ModelViewerBridge',
+                    onMessageReceived: (msg) =>
+                        _onBridgeMessage(msg.message),
+                  ),
+                  JavascriptChannel(
+                    'HotspotChannel',
+                    onMessageReceived: (msg) =>
+                        _handleHotspotTap(msg.message),
+                  ),
+                },
+        ),
+        if (!_viewerReady)
+          IgnorePointer(
+            child: Container(
+              color: AppColors.modelBackground.withValues(alpha: 0.72),
+              child: _ModelLoading(plant: widget.plant),
+            ),
+          ),
+        // အပေါ်ဘယ် 3D အမှတ်အသား
+        Positioned(
+          top: 12,
+          left: 12,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _ViewerBadge(
+                icon: Icons.view_in_ar_rounded,
+                label: '360° 3D',
+              ),
+              if (widget.plant.modelSizeMb > 0) ...[
+                const SizedBox(width: 6),
+                _ViewerBadge(
+                  icon: Icons.sd_storage_outlined,
+                  label: '${widget.plant.modelSizeMb.toStringAsFixed(2)} MB',
+                ),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ViewerAction(
+                tooltip: context.tr('အလိုအလျောက်လှည့်ရန်', 'Auto-rotate'),
+                icon: _autoRotate
+                    ? Icons.pause_circle_outline_rounded
+                    : Icons.rotate_right_rounded,
+                active: _autoRotate,
+                onTap: () => setState(() => _autoRotate = !_autoRotate),
+              ),
+              if (widget.allowFullscreen) ...[
+                const SizedBox(width: 6),
+                _ViewerAction(
+                  tooltip: context.tr('မျက်နှာပြင်အပြည့်', 'Fullscreen'),
+                  icon: Icons.fullscreen_rounded,
+                  onTap: _openFullscreen,
+                ),
+              ],
+            ],
+          ),
+        ),
+        // အောက်ခြေ အကြံပြုချက်
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 26, 14, 12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    AppColors.textPrimary.withValues(alpha: 0.55),
+                  ],
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.threesixty_rounded,
+                    color: Colors.white,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      strings.viewerHint,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -464,53 +566,6 @@ class _ViewerAction extends StatelessWidget {
               icon,
               size: 18,
               color: active ? Colors.white : AppColors.primary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HotspotMarker extends StatelessWidget {
-  const _HotspotMarker({
-    required this.number,
-    required this.hotspot,
-    required this.onTap,
-  });
-
-  final int number;
-  final HotspotModel hotspot;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.strings;
-    return Tooltip(
-      message: hotspot.title(strings.isMyanmar),
-      child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(),
-        elevation: 4,
-        shadowColor: AppColors.primary.withValues(alpha: 0.4),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary, width: 2),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '$number',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
-              ),
             ),
           ),
         ),

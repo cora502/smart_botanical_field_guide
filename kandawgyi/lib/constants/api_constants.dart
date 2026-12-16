@@ -1,16 +1,13 @@
-import 'package:flutter/foundation.dart';
-
 /// Backend REST API လိပ်စာများနှင့် Timeout သတ်မှတ်ချက်များ။
 ///
-/// Android Emulator အတွက် မူလတန်ဖိုးသည် `10.0.2.2` ဖြစ်ပြီး Web အတွက်
-/// `localhost` ဖြစ်သည်။ တကယ့်ဖုန်းဖြင့် စမ်းသပ်ရန် —
-/// `flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000`
+/// မူလတန်ဖိုးသည် Render Production Server ဖြစ်ပြီး Local ဖြင့် စမ်းသပ်ရန် —
+/// `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000`
 class ApiConstants {
   ApiConstants._();
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// `--dart-define` ဖြင့် ပြောင်းနိုင်သည်။
+  /// `--dart-define=API_BASE_URL=...` ဖြင့် ပြောင်းနိုင်သည်။
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     return 'https://smart-botanical-field-guide.onrender.com';
@@ -20,6 +17,8 @@ class ApiConstants {
   static const String plants = '$apiPrefix/plants';
   static const String zones = '$apiPrefix/zones';
   static const String sync = '$apiPrefix/sync';
+  static const String identify = '$apiPrefix/identify';
+  static const String chat = '$apiPrefix/chat';
   static const String health = '$apiPrefix/health';
 
   static const Duration connectTimeout = Duration(seconds: 12);

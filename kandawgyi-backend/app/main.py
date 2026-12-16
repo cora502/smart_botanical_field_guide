@@ -21,6 +21,7 @@ from app.config.database import (
 from app.controllers.plant_controller import seed_database
 from app.routes.plant_routes import router
 from app.schemas.plant_schema import HealthResponse
+from app.services.plant_identifier import plant_identifier
 
 logging.basicConfig(
     level=logging.INFO,
@@ -43,6 +44,11 @@ async def lifespan(app: FastAPI):
             await seed_database()
         except Exception:  # noqa: BLE001 - Seed မအောင်မြင်လည်း Server ဆက်လည်ပတ်စေရန်
             logger.exception("နမူနာဒေတာ ထည့်သွင်းမှု မအောင်မြင်ပါ။")
+
+    try:
+        plant_identifier.load()
+    except Exception:  # noqa: BLE001 - AI assets မရှိသေးပါက Server ဆက်လည်ပတ်စေရန်
+        logger.exception("ONNX Plant Identifier ဖွင့်လှစ်မှု မအောင်မြင်ပါ။")
 
     yield
 

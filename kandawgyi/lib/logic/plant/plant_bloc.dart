@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../models/plant_model.dart';
 import '../../repositories/plant_repository.dart';
 import '../../services/api_exception.dart';
 import 'plant_event.dart';
@@ -45,12 +46,14 @@ class PlantBloc extends Bloc<PlantEvent, PlantState> {
       final zones = await _repository.getZones();
       final isOnline = await _repository.isOnline();
       final lastSync = _repository.cache.getLastSync();
+      final selectedPlant = _findMatchingPlant(plants, state.selectedPlant);
 
       emit(
         state.copyWith(
           status: PlantStatus.loaded,
           allPlants: plants,
           zones: zones,
+          selectedPlant: selectedPlant,
           isOffline: !isOnline,
           lastSync: lastSync,
           clearError: true,
@@ -80,12 +83,14 @@ class PlantBloc extends Bloc<PlantEvent, PlantState> {
       final plants = _repository.cache.getPlants();
       final zones = _repository.cache.getZones();
       final lastSync = _repository.cache.getLastSync();
+      final selectedPlant = _findMatchingPlant(plants, state.selectedPlant);
 
       emit(
         state.copyWith(
           status: PlantStatus.loaded,
           allPlants: plants,
           zones: zones,
+          selectedPlant: selectedPlant,
           isRefreshing: false,
           isOffline: false,
           lastSync: lastSync,
@@ -173,6 +178,17 @@ class PlantBloc extends Bloc<PlantEvent, PlantState> {
     final offline = !event.isOnline;
     if (state.isOffline == offline) return;
     emit(state.copyWith(isOffline: offline));
+  }
+
+  PlantModel? _findMatchingPlant(
+    List<PlantModel> plants,
+    PlantModel? current,
+  ) {
+    if (current == null) return null;
+    for (final plant in plants) {
+      if (plant.plantId == current.plantId) return plant;
+    }
+    return current;
   }
 
   /// အမှားအမျိုးအစားအလိုက် မြန်မာ/အင်္ဂလိပ် စာသား ပြန်ပေးသည်။

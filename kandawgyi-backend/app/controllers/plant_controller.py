@@ -18,7 +18,9 @@ from pymongo.errors import DuplicateKeyError
 from app.config import BASE_DIR, settings
 from app.models.plant_model import Hotspot, Plant, Zone, utcnow
 from app.schemas.plant_schema import (
+    ChatResponse,
     PlantCreate,
+    PlantIdentifyResponse,
     PlantListResponse,
     PlantResponse,
     PlantUpdate,
@@ -28,6 +30,8 @@ from app.schemas.plant_schema import (
     ZoneResponse,
     ZoneUpdate,
 )
+from app.services.botanical_rag import botanical_rag
+from app.services.plant_identifier import plant_identifier
 
 logger = logging.getLogger(__name__)
 
@@ -517,6 +521,18 @@ SEED_ZONES: list[dict] = [
         "name_en": "Orchid Garden",
         "description_my": "ရှားပါးသစ်ခွမျိုးစိတ်များ စုဝေးထားသော ဇုန်။",
         "description_en": "A collection of rare and native orchid species.",
+        "directions_my": (
+            "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်အထိ လျှောက်ပြီး "
+            "ဘယ်ဘက် (အနောက်မြောက်) လမ်းခွဲသို့ ချိုးကွေ့ပါက သစ်ခွဥယျာဉ်သို့ ရောက်ရှိပါမည်။"
+        ),
+        "directions_en": (
+            "From the Entrance, follow the Main Pathway to the Cherry Blossom Zone, "
+            "then take the left (northwest) branch to reach the Orchid Garden."
+        ),
+        "landmarks": [
+            "Main Pathway (အလယ်လမ်းမကြီး)",
+            "Northwest of Cherry Blossom Zone (ချယ်ရီပန်းဇုန်)",
+        ],
         "icon": "local_florist",
         "color_hex": "#8E44AD",
         "order": 1,
@@ -529,6 +545,18 @@ SEED_ZONES: list[dict] = [
         "name_en": "Rose Garden",
         "description_my": "ရောင်စုံနှင်းဆီများ စိုက်ပျိုးထားသော အလှအပဇုန်။",
         "description_en": "A colourful formal garden dedicated to roses.",
+        "directions_my": (
+            "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်ကို ဖြတ်ကျော်ပြီး "
+            "အရှေ့မြောက်ဘက်သို့ ဆက်လျှောက်ပါက နှင်းဆီဥယျာဉ်သို့ ရောက်ရှိပါမည်။"
+        ),
+        "directions_en": (
+            "From the Entrance, walk along the Main Pathway past the Cherry Blossom Zone "
+            "toward the northeast to reach the Rose Garden."
+        ),
+        "landmarks": [
+            "Main Pathway (အလယ်လမ်းမကြီး)",
+            "Northeast of Cherry Blossom Zone (ချယ်ရီပန်းဇုန်)",
+        ],
         "icon": "rose",
         "color_hex": "#D81B60",
         "order": 2,
@@ -541,6 +569,18 @@ SEED_ZONES: list[dict] = [
         "name_en": "Medicinal Plant Zone",
         "description_my": "မြန်မာ့ရိုးရာ ဆေးဖက်ဝင်အပင်များ လေ့လာနိုင်သောဇုန်။",
         "description_en": "Traditional medicinal plants used in Myanmar herbal medicine.",
+        "directions_my": (
+            "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ဝင်ရောက်ပြီး ချယ်ရီပန်းဇုန်မရောက်မီ "
+            "ဘယ်ဘက်အနီးရှိ ဆေးဖက်ဝင်အပင်ဇုန်သို့ ရောက်ရှိပါမည်။"
+        ),
+        "directions_en": (
+            "From the Entrance, walk along the Main Pathway and turn slightly left "
+            "before the Cherry Blossom Zone to reach the Medicinal Plant Zone."
+        ),
+        "landmarks": [
+            "Main Pathway (အလယ်လမ်းမကြီး)",
+            "Near Entrance (ဥယျာဉ်ဝင်ပေါက်)",
+        ],
         "icon": "spa",
         "color_hex": "#2E7D32",
         "order": 3,
@@ -553,11 +593,47 @@ SEED_ZONES: list[dict] = [
         "name_en": "Aquatic & Lakeside Zone",
         "description_my": "ကြာ၊ ဗေဒါ စသည့် ရေနေအပင်များ တည်ရှိရာဇုန်။",
         "description_en": "Lotus, waterlily and other aquatic plants around the lake.",
+        "directions_my": (
+            "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်အနီးသို့ လျှောက်ပြီး "
+            "ညာဘက် (အရှေ့တောင်) ကန်ဘေးလမ်းခွဲအတိုင်း ဆင်းပါက ရေကန်ဇုန်သို့ ရောက်ရှိပါမည်။"
+        ),
+        "directions_en": (
+            "From the Entrance, walk along the Main Pathway toward the Cherry Blossom Zone, "
+            "then take the right (southeast) branch down to the Lake / Water Zone."
+        ),
+        "landmarks": [
+            "Main Pathway (အလယ်လမ်းမကြီး)",
+            "Lake (ရေကန်)",
+        ],
         "icon": "water",
         "color_hex": "#0277BD",
         "order": 4,
         "map_x": 0.72,
         "map_y": 0.74,
+    },
+    {
+        "zone_id": "cherry_zone",
+        "name_my": "ချယ်ရီပန်းဇုန်",
+        "name_en": "Cherry Blossom Zone",
+        "description_my": "ပန်းနုရောင် ချယ်ရီပန်းများ ဖူးပွင့်ရာ ဇုန်။",
+        "description_en": "A scenic zone featuring Himalayan cherry blossom trees.",
+        "directions_my": (
+            "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း တည့်တည့်လျှောက်ပါက "
+            "ဥယျာဉ်အလယ်ဗဟိုရှိ ချယ်ရီပန်းဇုန်သို့ တိုက်ရိုက်ရောက်ရှိပါမည်။"
+        ),
+        "directions_en": (
+            "From the Entrance, walk straight up the Main Pathway to the center of the garden "
+            "to reach the Cherry Blossom Zone."
+        ),
+        "landmarks": [
+            "Main Pathway (အလယ်လမ်းမကြီး)",
+            "Between Orchid Garden & Rose Garden",
+        ],
+        "icon": "cherry",
+        "color_hex": "#EC407A",
+        "order": 5,
+        "map_x": 0.50,
+        "map_y": 0.48,
     },
 ]
 
@@ -685,7 +761,7 @@ SEED_PLANTS: list[dict] = [
         "Flowers are used in traditional floral decoration.",
         "သစ်ခွမျိုးစိတ်များ ထိန်းသိမ်းရေးအတွက် မျိုးရင်းအရင်းအမြစ် ဖြစ်သည်။",
         "An important genetic resource for orchid conservation.",
-        "orchid.glb",
+        "orchid_03-1796878935.glb",
         [
             {
                 "hotspot_id": "lip",
@@ -741,7 +817,7 @@ SEED_PLANTS: list[dict] = [
         "The fragrance is enjoyed for relaxation in the garden.",
         "ပျားများနှင့် အခြားဝတ်မှုန်ကူးသူများအတွက် ပန်းဝတ်ရည် ပံ့ပိုးသည်။",
         "Provides nectar for bees and other pollinators.",
-        "rose.glb",
+        "rose_02-1796962883.glb",
         [
             {
                 "hotspot_id": "thorn",
@@ -779,7 +855,7 @@ SEED_PLANTS: list[dict] = [
         "Grown commercially for rose water and cut flowers.",
         "ဥယျာဉ်အလှဆင်မှုနှင့် ဇီဝမျိုးစုံမှုအတွက် အထောက်အကူပြုသည်။",
         "Supports garden aesthetics and biodiversity.",
-        "rose.glb",
+        "rose_02-1796962883.glb",
         [
             {
                 "hotspot_id": "petal",
@@ -807,7 +883,7 @@ SEED_PLANTS: list[dict] = [
         "Flower clusters are used in floral arrangements.",
         "အဖြူရောင်ပန်းများသည် ညဘက် ဝတ်မှုန်ကူးသူများကို ဆွဲဆောင်သည်။",
         "White blooms attract nocturnal pollinators.",
-        "rose.glb",
+        "rose_02-1796962883.glb",
         [
             {
                 "hotspot_id": "cluster",
@@ -835,7 +911,7 @@ SEED_PLANTS: list[dict] = [
         "Planted as an ornamental border in formal gardens.",
         "အမြင့်ကြီးထွားသော ပင်ပုံစံဖြင့် ငှက်များအတွက် ခိုနားစရာ ဖြစ်သည်။",
         "Its tall habit offers shelter for small birds.",
-        "rose.glb",
+        "rose_02-1796962883.glb",
         [
             {
                 "hotspot_id": "stem",
@@ -1023,7 +1099,7 @@ SEED_PLANTS: list[dict] = [
         "Flowers are used in decoration and rhizomes in herbal medicine.",
         "ရေကန်၏ အောက်ဆီဂျင်ပမာဏကို ထိန်းညှိရန် အထောက်အကူပြုသည်။",
         "Helps maintain oxygen levels in pond water.",
-        "waterlily.glb",
+        "water_02-1796878897.glb",
         [
             {
                 "hotspot_id": "petal",
@@ -1093,36 +1169,135 @@ SEED_PLANTS: list[dict] = [
             }
         ],
     ),
+    _p(
+        "cherry_01",
+        "ချယ်ရီပန်း",
+        "Cherry Blossom",
+        "Prunus cerasoides",
+        "Rosaceae",
+        "နှင်းဆီမျိုးရင်း",
+        "cherry_zone",
+        "ပန်းနုရောင် အပွင့်များ ဖူးပွင့်တတ်ပြီး ပြင်ဦးလွင်နှင့် ကန်တော်ကြီးဥယျာဉ်၏ အထင်ကရ ပန်းမျိုးစိတ် ဖြစ်သည်။",
+        "Wild Himalayan cherry famous for its delicate pink blossoms in Pyin Oo Lwin and Kandawgyi Gardens.",
+        "အခေါက်ကို ရိုးရာတိုင်းရင်းဆေးပညာတွင် အဖျားနှင့် အရေပြားရောဂါများအတွက် အသုံးပြုသည်။",
+        "The bark is traditionally used in herbal remedies for fever and skin ailments.",
+        "ဆောင်းရာသီတွင် ဝတ်မှုန်ကူးပျားများနှင့် ငှက်များအတွက် အစာနှင့် ခိုနားရာ ပေးသည်။",
+        "Provides winter nectar and shelter for pollinating bees and birds.",
+        "cherry_01-1797266412.glb",
+        [
+            {
+                "hotspot_id": "blossom",
+                "title_my": "ပန်းပွင့်",
+                "title_en": "Blossom",
+                "description_my": "ပန်းနုရောင် ငါးချပ်ပွင့် ချယ်ရီပန်းများ။",
+                "description_en": "Delicate five-petaled pink cherry blossoms.",
+                "position_x": 0.50,
+                "position_y": 0.25,
+                "order": 1,
+            },
+            {
+                "hotspot_id": "bark",
+                "title_my": "အခေါက်",
+                "title_en": "Bark",
+                "description_my": "တောက်ပသော အညိုရောင် ပင်စည်အခေါက်။",
+                "description_en": "Smooth reddish-brown lenticellate bark.",
+                "position_x": 0.50,
+                "position_y": 0.68,
+                "order": 2,
+            },
+        ],
+    ),
 ]
 
 
 async def seed_database() -> None:
-    """Database ဗလာဖြစ်ပါက နမူနာဇုန်များနှင့် အပင်များကို ထည့်သည်။
-
-    ဤ Function သည် Idempotent ဖြစ်ပြီး အပင်ဒေတာ ရှိပြီးသားဖြစ်ပါက
-    ဘာမှ မလုပ်ပါ။ Admin ပြင်ဆင်ထားသော ဒေတာများ မပျက်စီးစေရန်
-    ဖြစ်သည်။
-    """
-    existing_plants = await Plant.count()
-    if existing_plants > 0:
-        logger.info("အပင်ဒေတာ %d ခု ရှိပြီးဖြစ်သဖြင့် Seed မလုပ်ပါ။", existing_plants)
-        return
-
+    """Seed missing zones and plants into MongoDB without overwriting existing records."""
     now = utcnow()
+    added_zones = 0
+    added_plants = 0
+
     for zone_data in SEED_ZONES:
         existing_zone = await Zone.find_one(Zone.zone_id == zone_data["zone_id"])
         if existing_zone is None:
             zone = Zone(**zone_data, created_at=now, updated_at=now)
             await zone.insert()
+            added_zones += 1
+        elif (
+            existing_zone.directions_my != zone_data.get("directions_my", "")
+            or existing_zone.directions_en != zone_data.get("directions_en", "")
+            or existing_zone.landmarks != list(zone_data.get("landmarks", []))
+        ):
+            existing_zone.directions_my = zone_data.get("directions_my", "")
+            existing_zone.directions_en = zone_data.get("directions_en", "")
+            existing_zone.landmarks = list(zone_data.get("landmarks", []))
+            existing_zone.updated_at = now
+            await existing_zone.save()
 
     for plant_data in SEED_PLANTS:
-        data = dict(plant_data)
-        hotspots = [Hotspot(**item) for item in data.pop("hotspots", [])]
-        plant = Plant(**data, hotspots=hotspots, created_at=now, updated_at=now)
-        await plant.insert()
+        existing_plant = await Plant.find_one(Plant.plant_id == plant_data["plant_id"])
+        if existing_plant is None:
+            data = dict(plant_data)
+            hotspots = [Hotspot(**item) for item in data.pop("hotspots", [])]
+            plant = Plant(**data, hotspots=hotspots, created_at=now, updated_at=now)
+            await plant.insert()
+            added_plants += 1
+        elif existing_plant.model_url.startswith("/static/models/"):
+            model_file = BASE_DIR / existing_plant.model_url.lstrip("/")
+            if not model_file.exists():
+                existing_plant.model_url = plant_data["model_url"]
+                existing_plant.updated_at = now
+                await existing_plant.save()
 
-    logger.info(
-        "နမူနာဒေတာ ထည့်ပြီးပါပြီ — ဇုန် %d ခု၊ အပင် %d မျိုး။",
-        len(SEED_ZONES),
-        len(SEED_PLANTS),
+    if added_zones or added_plants:
+        logger.info(
+            "Seeded missing data — %d zones, %d plants added.",
+            added_zones,
+            added_plants,
+        )
+    else:
+        logger.info("All seed zones and plants already exist in MongoDB.")
+
+
+async def identify_plant_from_image(file: UploadFile) -> PlantIdentifyResponse:
+    """Identify a plant from an uploaded image using ONNX cosine similarity."""
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded image file is empty.",
+        )
+
+    try:
+        plant_id, confidence = plant_identifier.identify_bytes(image_bytes)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    rounded_confidence = round(confidence, 4)
+    if plant_id is None:
+        return PlantIdentifyResponse(
+            recognized=False,
+            confidence=rounded_confidence,
+            message="Plant not recognized",
+            plant=None,
+        )
+
+    plant = await get_plant(plant_id)
+    return PlantIdentifyResponse(
+        recognized=True,
+        confidence=rounded_confidence,
+        message="Plant recognized",
+        plant=plant,
     )
+
+
+async def chat_with_botanical_guide(question: str) -> ChatResponse:
+    """Answer a visitor question using the RAG Botanical Tour Guide."""
+    return await botanical_rag.answer_question(question)

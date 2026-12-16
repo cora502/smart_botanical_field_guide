@@ -168,9 +168,10 @@ class ModelCacheService {
 
     final zoneModel = switch (zoneId) {
       'orchid' => 'orchid.glb',
-      'rose' => 'rose.glb',
+      'rose' => 'rose_02-1796962883.glb',
       'medicinal' => 'medicinal.glb',
       'water' => 'waterlily.glb',
+      'cherry_zone' => 'cherry_01-1797266412.glb',
       _ => 'sample_plant.glb',
     };
     if (await _assetExists(zoneModel)) return _assetSrc(zoneModel);

@@ -126,6 +126,7 @@ class _PlantAvatar extends StatelessWidget {
       'rose' => const Color(0xFFD81B60),
       'medicinal' => const Color(0xFF2E7D32),
       'water' => const Color(0xFF0277BD),
+      'cherry_zone' => const Color(0xFFEC407A),
       _ => AppColors.primary,
     };
 
@@ -142,6 +143,7 @@ class _PlantAvatar extends StatelessWidget {
           'rose' => Icons.filter_vintage_rounded,
           'medicinal' => Icons.spa_rounded,
           'water' => Icons.water_rounded,
+          'cherry_zone' => Icons.yard_rounded,
           _ => Icons.eco_rounded,
         },
         color: color,

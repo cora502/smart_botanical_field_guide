@@ -22,8 +22,10 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="kandawgyi">
+  <meta name="theme-color" content="#0175C2">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,7 +33,7 @@
 
   <title>Kandawgyi Botanical Field Guide</title>
   <link rel="manifest" href="manifest.json">
-  <script type="module" src="./assets/packages/model_viewer_plus/assets/model-viewer.min.js" defer></script>
+  <script type="module" src="js/model-viewer.min.js" defer></script>
   <script>
     window.kandawgyiDecodeQrFromBytes = async function (bytes, mimeType) {
       const blob = new Blob([bytes], { type: mimeType || 'image/png' });
@@ -73,6 +75,15 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (err) {
+          console.warn('ServiceWorker registration failed:', err);
+        });
+      });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

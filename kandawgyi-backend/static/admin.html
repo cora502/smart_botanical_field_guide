@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kandawgyi Botanical Field Guide — Admin Portal</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <style>
     :root {
       --primary: #1b5e20;
@@ -56,6 +57,7 @@
       padding: 0 16px 40px;
       display: grid;
       grid-template-columns: 1.2fr 1fr;
+      align-items: stretch;
       gap: 18px;
     }
     @media (max-width: 920px) {
@@ -66,6 +68,12 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
+    }
+    .plants-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
     }
     .card h2 {
       margin: 0 0 12px;
@@ -105,8 +113,20 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 68vh;
+      flex: 1 1 0;
+      min-height: 420px;
       overflow-y: auto;
+      overflow-x: auto;
+    }
+    @media (max-width: 920px) {
+      .plants-card {
+        height: auto;
+      }
+      .plant-list {
+        flex: none;
+        min-height: 0;
+        max-height: 65vh;
+      }
     }
     .plant-item {
       border: 1px solid var(--border);
@@ -115,7 +135,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+    }
+    .plant-info {
+      flex: 1;
+      min-width: 0;
     }
     .plant-item strong { display: block; }
     .plant-item small { color: var(--muted); display: block; }
@@ -129,7 +153,38 @@
       margin-top: 4px;
       margin-right: 4px;
     }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .plant-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+      min-width: 256px;
+      justify-content: flex-end;
+      overflow-x: auto;
+    }
+    .plant-actions button {
+      white-space: nowrap;
+      padding: 0 12px;
+      height: 34px;
+      font-size: 0.82rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+      .plant-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .plant-actions {
+        min-width: 0;
+        justify-content: flex-start;
+      }
+    }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { display: block; font-size: 0.8rem; color: var(--muted); margin: 8px 0 4px; }
     .status {
@@ -146,6 +201,228 @@
       padding-top: 14px;
       border-top: 1px dashed var(--border);
     }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 15, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 18px;
+      width: min(1120px, 100%);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+    }
+    .modal-header {
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #14401a, #2e7d32);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.05rem; }
+    .modal-header small { opacity: 0.85; display: block; margin-top: 2px; }
+    .modal-body {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+    @media (max-width: 880px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    .viewer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .viewer-wrap {
+      position: relative;
+      height: 430px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 35%, #f7fbf5, #e3ede0);
+      overflow: hidden;
+    }
+    model-viewer#hotspotModelViewer {
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      --poster-color: transparent;
+    }
+    .viewer-empty {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .viewer-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f5f9f3;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mv-hotspot-pin {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: rgba(27, 94, 32, 0.94);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      cursor: grab;
+      transform: translate(-50%, -50%);
+      touch-action: none;
+      user-select: none;
+    }
+    .mv-hotspot-pin:active,
+    .mv-hotspot-pin.dragging {
+      cursor: grabbing;
+    }
+    .mv-hotspot-pin.active {
+      background: #f57c00;
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+    .mv-hotspot-pin.draft {
+      background: #0277bd;
+      border-style: dashed;
+    }
+    .mv-pin-badge {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .mv-pin-label {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.96);
+      color: #1f2a1e;
+      border: 1px solid #dce5d8;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hotspot-side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .hotspot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 205px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .hotspot-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      background: #fafcf9;
+    }
+    .hotspot-card.active {
+      border-color: #f57c00;
+      background: #fff8f0;
+    }
+    .hotspot-card strong { font-size: 0.9rem; display: block; }
+    .hotspot-card small { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 2px; }
+    .hotspot-coords {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+    .hotspot-form {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fcfefd;
+    }
+    .hotspot-form h4 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--primary);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: #f8fbf7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 2000;
+      max-width: 380px;
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.ok { background: #1b5e20; }
+    .toast.err { background: #c62828; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -161,7 +438,7 @@
   </header>
 
   <main>
-    <section class="card">
+    <section class="card plants-card">
       <h2>Plants (<span id="plantCount">0</span>)</h2>
       <div class="toolbar">
         <input id="searchInput" placeholder="Search name, scientific, family..." oninput="renderPlants()" />
@@ -270,6 +547,94 @@
     </section>
   </main>
 
+  <div id="hotspotModal" class="modal-backdrop" onclick="onModalBackdropClick(event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="hsModalTitle">3D Hotspot Editor</h3>
+          <small id="hsModalSubtitle">—</small>
+        </div>
+        <button type="button" class="secondary" onclick="closeHotspotEditor()">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="viewer-panel">
+          <div class="viewer-wrap" id="hsViewerWrap">
+            <model-viewer
+              id="hotspotModelViewer"
+              camera-controls
+              touch-action="none"
+              shadow-intensity="1"
+              interaction-prompt="none"
+              alt="3D Plant Model"
+            ></model-viewer>
+            <div id="hsViewerEmpty" class="viewer-empty" style="display:none;">
+              No 3D <code>.glb</code> model uploaded for this plant yet.
+            </div>
+          </div>
+          <div class="viewer-hint">
+            <span id="hsClickHint">Click directly on the 3D model to capture (X, Y, Z) coordinates.</span>
+            <span id="hsPickedCoords" style="font-family:monospace;font-weight:600;color:var(--primary);"></span>
+          </div>
+        </div>
+
+        <div class="hotspot-side">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:0.92rem;color:var(--primary);">Hotspots (<span id="hsCount">0</span>)</strong>
+              <button type="button" class="secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="resetHotspotForm()">+ New Hotspot</button>
+            </div>
+            <div id="hotspotItems" class="hotspot-list"></div>
+          </div>
+
+          <form id="hotspotForm" class="hotspot-form" onsubmit="applyHotspotForm(event)">
+            <h4 id="hsFormHeading">Add Hotspot</h4>
+            <div class="grid-2">
+              <div>
+                <label for="hsTitleEn">Label (EN) *</label>
+                <input id="hsTitleEn" required placeholder="e.g. Petal" />
+              </div>
+              <div>
+                <label for="hsTitleMy">Label (MY)</label>
+                <input id="hsTitleMy" placeholder="e.g. ပန်းပွင့်ချပ်" />
+              </div>
+            </div>
+            <label for="hsDescEn">Description (EN)</label>
+            <textarea id="hsDescEn" rows="2" placeholder="Short botanical note..."></textarea>
+            <label for="hsDescMy">Description (MY)</label>
+            <textarea id="hsDescMy" rows="2" placeholder="မြန်မာဘာသာ ဖော်ပြချက်..."></textarea>
+            <div class="grid-3">
+              <div>
+                <label for="hsX">X (m)</label>
+                <input id="hsX" type="number" step="0.001" required value="0.500" oninput="onCoordInputChange()" />
+              </div>
+              <div>
+                <label for="hsY">Y (m)</label>
+                <input id="hsY" type="number" step="0.001" required value="0.500" oninput="onCoordInputChange()" />
+              </div>
+              <div>
+                <label for="hsZ">Z (m)</label>
+                <input id="hsZ" type="number" step="0.001" required value="0.000" oninput="onCoordInputChange()" />
+              </div>
+            </div>
+            <div class="actions" style="margin-top:10px;">
+              <button type="submit" id="hsApplyBtn">Add Hotspot</button>
+              <button type="button" class="secondary" id="hsCancelEditBtn" style="display:none;" onclick="resetHotspotForm()">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:0.82rem;color:var(--muted);">Tip: Drag to rotate/zoom. Click any point on the mesh to place or re-pick coordinates.</span>
+        <div class="actions">
+          <button type="button" class="secondary" onclick="closeHotspotEditor()">Cancel</button>
+          <button type="button" id="hsSaveAllBtn" onclick="saveHotspots()">Save Hotspots</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
   <script>
     const API = '/api/v1';
     let plants = [];
@@ -352,6 +717,7 @@
         row.className = 'plant-item';
 
         const info = document.createElement('div');
+        info.className = 'plant-info';
         const title = document.createElement('strong');
         title.textContent = `${p.name_en} / ${p.name_my}`;
         const sci = document.createElement('small');
@@ -362,22 +728,32 @@
         const zonePill = document.createElement('span');
         zonePill.className = 'pill';
         zonePill.textContent = p.zone_name_en || p.zone_id;
-        info.append(title, sci, qrPill, zonePill);
+        const hsPill = document.createElement('span');
+        hsPill.className = 'pill';
+        const hsCount = (p.hotspots || []).length;
+        hsPill.textContent = `${hsCount} hotspot${hsCount === 1 ? '' : 's'}`;
+        info.append(title, sci, qrPill, zonePill, hsPill);
 
         const actions = document.createElement('div');
-        actions.className = 'actions';
+        actions.className = 'plant-actions';
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
         editBtn.className = 'secondary';
         editBtn.textContent = 'Edit';
         editBtn.onclick = () => selectPlant(p);
 
+        const hotspotsBtn = document.createElement('button');
+        hotspotsBtn.type = 'button';
+        hotspotsBtn.className = 'secondary';
+        hotspotsBtn.textContent = 'Edit Hotspots';
+        hotspotsBtn.onclick = () => openHotspotEditor(p);
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'danger';
         delBtn.textContent = 'Delete';
         delBtn.onclick = () => deletePlant(p.plant_id);
-        actions.append(editBtn, delBtn);
+        actions.append(editBtn, hotspotsBtn, delBtn);
 
         row.append(info, actions);
         list.appendChild(row);
@@ -544,6 +920,520 @@
       showStatus(`Uploaded ${data.model_size_mb} MB model -> ${data.model_url}`, true);
       await loadData();
     }
+
+    // -----------------------------------------------------------------------
+    // Visual 3D Hotspot Editor
+    // -----------------------------------------------------------------------
+    let hsPlant = null;
+    let hsList = [];
+    let hsEditingIndex = -1;
+    let hsDraftPoint = null;
+    let hsPointerDownPos = null;
+    let hsDragState = null;
+
+    function roundCoord(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? Number(n.toFixed(3)) : fallback;
+    }
+
+    function showToast(message, ok = true) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + (ok ? 'ok' : 'err');
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 4200);
+    }
+
+    function formatApiError(detail, fallback) {
+      if (!detail) return fallback;
+      if (typeof detail === 'string') return detail;
+      if (Array.isArray(detail)) {
+        return detail.map((item) => item.msg || JSON.stringify(item)).join('; ');
+      }
+      return JSON.stringify(detail);
+    }
+
+    function openHotspotEditor(plant) {
+      hsPlant = plant;
+      hsList = (plant.hotspots || []).map((h, idx) => ({
+        hotspot_id: h.hotspot_id || `hs_${idx + 1}`,
+        title_en: h.title_en || '',
+        title_my: h.title_my || '',
+        description_en: h.description_en || '',
+        description_my: h.description_my || '',
+        position_x: Number(h.position_x ?? 0.5),
+        position_y: Number(h.position_y ?? 0.5),
+        position_z: Number(h.position_z ?? 0.0),
+        normal_x: Number(h.normal_x ?? 0.0),
+        normal_y: Number(h.normal_y ?? 1.0),
+        normal_z: Number(h.normal_z ?? 0.0),
+        order: Number(h.order ?? idx + 1),
+      }));
+      hsEditingIndex = -1;
+      hsDraftPoint = null;
+
+      document.getElementById('hsModalTitle').textContent = `3D Hotspot Editor — ${plant.name_en}`;
+      document.getElementById('hsModalSubtitle').textContent = `${plant.plant_id} • ${plant.model_url || 'No .glb model'}`;
+      document.getElementById('hsPickedCoords').textContent = '';
+
+      const mv = document.getElementById('hotspotModelViewer');
+      const empty = document.getElementById('hsViewerEmpty');
+      if (plant.model_url) {
+        mv.style.display = 'block';
+        empty.style.display = 'none';
+        mv.setAttribute('src', plant.model_url);
+      } else {
+        mv.removeAttribute('src');
+        mv.style.display = 'none';
+        empty.style.display = 'flex';
+      }
+
+      resetHotspotForm();
+      renderHotspotEditor();
+      document.getElementById('hotspotModal').classList.add('open');
+    }
+
+    function closeHotspotEditor() {
+      document.getElementById('hotspotModal').classList.remove('open');
+      hsPlant = null;
+      hsList = [];
+      hsEditingIndex = -1;
+      hsDraftPoint = null;
+    }
+
+    function onModalBackdropClick(e) {
+      if (e.target.id === 'hotspotModal') {
+        closeHotspotEditor();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('hotspotModal').classList.contains('open')) {
+        closeHotspotEditor();
+      }
+    });
+
+    function startPinDrag(ev, targetType, idx) {
+      ev.stopPropagation();
+      ev.preventDefault();
+      const mv = document.getElementById('hotspotModelViewer');
+      if (!mv) return;
+      const pin = ev.currentTarget;
+      mv.cameraControls = false;
+      pin.classList.add('dragging');
+      if (targetType === 'existing' && hsEditingIndex !== idx) {
+        hsEditingIndex = idx;
+        hsDraftPoint = null;
+        const h = hsList[idx];
+        document.getElementById('hsFormHeading').textContent = `Edit Hotspot #${idx + 1} (drag pin or click 3D model)`;
+        document.getElementById('hsApplyBtn').textContent = 'Update Hotspot';
+        document.getElementById('hsCancelEditBtn').style.display = 'inline-block';
+        document.getElementById('hsTitleEn').value = h.title_en || '';
+        document.getElementById('hsTitleMy').value = h.title_my || '';
+        document.getElementById('hsDescEn').value = h.description_en || '';
+        document.getElementById('hsDescMy').value = h.description_my || '';
+        document.getElementById('hsX').value = Number(h.position_x).toFixed(3);
+        document.getElementById('hsY').value = Number(h.position_y).toFixed(3);
+        document.getElementById('hsZ').value = Number(h.position_z).toFixed(3);
+        mv.querySelectorAll('.mv-hotspot-pin').forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+        });
+        renderHotspotList();
+      }
+      hsDragState = {
+        targetType,
+        idx,
+        pin,
+        slotName: pin.getAttribute('slot'),
+        startX: ev.clientX,
+        startY: ev.clientY,
+        moved: false,
+      };
+    }
+
+    function renderHotspotPins() {
+      const mv = document.getElementById('hotspotModelViewer');
+      mv.querySelectorAll('.mv-hotspot-pin').forEach((el) => el.remove());
+
+      hsList.forEach((h, idx) => {
+        const nx = Number(h.normal_x ?? 0.0);
+        const ny = Number(h.normal_y ?? 1.0);
+        const nz = Number(h.normal_z ?? 0.0);
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'mv-hotspot-pin' + (idx === hsEditingIndex ? ' active' : '');
+        pin.setAttribute('slot', `hotspot-${idx}`);
+        pin.setAttribute('data-position', `${h.position_x}m ${h.position_y}m ${h.position_z}m`);
+        pin.setAttribute('data-normal', `${nx}m ${ny}m ${nz}m`);
+        pin.addEventListener('pointerdown', (ev) => startPinDrag(ev, 'existing', idx));
+        pin.onclick = (ev) => ev.stopPropagation();
+
+        const badge = document.createElement('span');
+        badge.className = 'mv-pin-badge';
+        badge.textContent = String(idx + 1);
+        const label = document.createElement('span');
+        label.className = 'mv-pin-label';
+        label.textContent = h.title_en || h.title_my || h.hotspot_id;
+        pin.append(badge, label);
+        mv.appendChild(pin);
+      });
+
+      if (hsDraftPoint && hsEditingIndex === -1) {
+        const nx = Number(hsDraftPoint.nx ?? 0.0);
+        const ny = Number(hsDraftPoint.ny ?? 1.0);
+        const nz = Number(hsDraftPoint.nz ?? 0.0);
+        const draftPin = document.createElement('button');
+        draftPin.type = 'button';
+        draftPin.className = 'mv-hotspot-pin draft';
+        draftPin.setAttribute('slot', 'hotspot-draft');
+        draftPin.setAttribute('data-position', `${hsDraftPoint.x}m ${hsDraftPoint.y}m ${hsDraftPoint.z}m`);
+        draftPin.setAttribute('data-normal', `${nx}m ${ny}m ${nz}m`);
+        draftPin.addEventListener('pointerdown', (ev) => startPinDrag(ev, 'draft', -1));
+        draftPin.onclick = (ev) => ev.stopPropagation();
+        const badge = document.createElement('span');
+        badge.className = 'mv-pin-badge';
+        badge.textContent = '+';
+        const label = document.createElement('span');
+        label.className = 'mv-pin-label';
+        label.textContent = 'New Point';
+        draftPin.append(badge, label);
+        mv.appendChild(draftPin);
+      }
+    }
+
+    function renderHotspotList() {
+      document.getElementById('hsCount').textContent = String(hsList.length);
+      const container = document.getElementById('hotspotItems');
+      container.innerHTML = '';
+
+      if (!hsList.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:12px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:0.84rem;text-align:center;';
+        empty.textContent = 'No hotspots yet. Click on the 3D model to pick coordinates and add one.';
+        container.appendChild(empty);
+        return;
+      }
+
+      hsList.forEach((h, idx) => {
+        const card = document.createElement('div');
+        card.className = 'hotspot-card' + (idx === hsEditingIndex ? ' active' : '');
+
+        const left = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = `${idx + 1}. ${h.title_en}${h.title_my && h.title_my !== h.title_en ? ' / ' + h.title_my : ''}`;
+        const desc = document.createElement('small');
+        desc.textContent = h.description_en || h.description_my || 'No description';
+        const coords = document.createElement('div');
+        coords.className = 'hotspot-coords';
+        coords.textContent = `x: ${Number(h.position_x).toFixed(3)}, y: ${Number(h.position_y).toFixed(3)}, z: ${Number(h.position_z).toFixed(3)}`;
+        left.append(title, desc, coords);
+
+        const right = document.createElement('div');
+        right.className = 'actions';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'secondary';
+        editBtn.style.cssText = 'padding:4px 9px;font-size:0.78rem;';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => editHotspotAt(idx);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'danger';
+        delBtn.style.cssText = 'padding:4px 9px;font-size:0.78rem;';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deleteHotspotAt(idx);
+
+        right.append(editBtn, delBtn);
+        card.append(left, right);
+        container.appendChild(card);
+      });
+    }
+
+    function renderHotspotEditor() {
+      renderHotspotPins();
+      renderHotspotList();
+    }
+
+    function resetHotspotForm() {
+      hsEditingIndex = -1;
+      document.getElementById('hsFormHeading').textContent = 'Add Hotspot';
+      document.getElementById('hsApplyBtn').textContent = 'Add Hotspot';
+      document.getElementById('hsCancelEditBtn').style.display = 'none';
+      document.getElementById('hsTitleEn').value = '';
+      document.getElementById('hsTitleMy').value = '';
+      document.getElementById('hsDescEn').value = '';
+      document.getElementById('hsDescMy').value = '';
+      if (hsDraftPoint) {
+        document.getElementById('hsX').value = hsDraftPoint.x.toFixed(3);
+        document.getElementById('hsY').value = hsDraftPoint.y.toFixed(3);
+        document.getElementById('hsZ').value = hsDraftPoint.z.toFixed(3);
+      } else {
+        document.getElementById('hsX').value = '0.500';
+        document.getElementById('hsY').value = '0.500';
+        document.getElementById('hsZ').value = '0.000';
+      }
+      renderHotspotEditor();
+    }
+
+    function editHotspotAt(idx) {
+      const h = hsList[idx];
+      if (!h) return;
+      hsEditingIndex = idx;
+      hsDraftPoint = null;
+      document.getElementById('hsFormHeading').textContent = `Edit Hotspot #${idx + 1} (click 3D model to re-pick)`;
+      document.getElementById('hsApplyBtn').textContent = 'Update Hotspot';
+      document.getElementById('hsCancelEditBtn').style.display = 'inline-block';
+      document.getElementById('hsTitleEn').value = h.title_en || '';
+      document.getElementById('hsTitleMy').value = h.title_my || '';
+      document.getElementById('hsDescEn').value = h.description_en || '';
+      document.getElementById('hsDescMy').value = h.description_my || '';
+      document.getElementById('hsX').value = Number(h.position_x).toFixed(3);
+      document.getElementById('hsY').value = Number(h.position_y).toFixed(3);
+      document.getElementById('hsZ').value = Number(h.position_z).toFixed(3);
+      renderHotspotEditor();
+    }
+
+    function deleteHotspotAt(idx) {
+      hsList.splice(idx, 1);
+      if (hsEditingIndex === idx) {
+        resetHotspotForm();
+      } else {
+        if (hsEditingIndex > idx) hsEditingIndex -= 1;
+        renderHotspotEditor();
+      }
+    }
+
+    function onCoordInputChange() {
+      const x = parseFloat(document.getElementById('hsX').value);
+      const y = parseFloat(document.getElementById('hsY').value);
+      const z = parseFloat(document.getElementById('hsZ').value);
+      if ([x, y, z].some((n) => Number.isNaN(n))) return;
+      if (hsEditingIndex >= 0 && hsList[hsEditingIndex]) {
+        hsList[hsEditingIndex].position_x = x;
+        hsList[hsEditingIndex].position_y = y;
+        hsList[hsEditingIndex].position_z = z;
+        renderHotspotEditor();
+      } else {
+        hsDraftPoint = { x, y, z };
+        renderHotspotPins();
+      }
+    }
+
+    function makeHotspotId(label, existingIds) {
+      const base = (label || 'hotspot')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'hotspot';
+      let candidate = base.slice(0, 60);
+      let n = 2;
+      while (existingIds.has(candidate)) {
+        candidate = `${base.slice(0, 50)}_${n++}`;
+      }
+      return candidate;
+    }
+
+    function applyHotspotForm(e) {
+      e.preventDefault();
+      const titleEn = document.getElementById('hsTitleEn').value.trim();
+      const titleMy = document.getElementById('hsTitleMy').value.trim() || titleEn;
+      const descEn = document.getElementById('hsDescEn').value.trim();
+      const descMy = document.getElementById('hsDescMy').value.trim();
+      const x = parseFloat(document.getElementById('hsX').value);
+      const y = parseFloat(document.getElementById('hsY').value);
+      const z = parseFloat(document.getElementById('hsZ').value);
+
+      if (!titleEn) {
+        showToast('Please enter a hotspot Label (EN).', false);
+        return;
+      }
+      if ([x, y, z].some((n) => Number.isNaN(n))) {
+        showToast('X, Y, Z coordinates must be valid numbers.', false);
+        return;
+      }
+
+      if (hsEditingIndex >= 0 && hsList[hsEditingIndex]) {
+        const current = hsList[hsEditingIndex];
+        hsList[hsEditingIndex] = {
+          ...current,
+          title_en: titleEn,
+          title_my: titleMy,
+          description_en: descEn,
+          description_my: descMy,
+          position_x: roundCoord(x),
+          position_y: roundCoord(y),
+          position_z: roundCoord(z),
+        };
+        resetHotspotForm();
+      } else {
+        const usedIds = new Set(hsList.map((item) => item.hotspot_id));
+        hsList.push({
+          hotspot_id: makeHotspotId(titleEn, usedIds),
+          title_en: titleEn,
+          title_my: titleMy,
+          description_en: descEn,
+          description_my: descMy,
+          position_x: roundCoord(x),
+          position_y: roundCoord(y),
+          position_z: roundCoord(z),
+          normal_x: roundCoord(hsDraftPoint?.nx, 0.0),
+          normal_y: roundCoord(hsDraftPoint?.ny, 1.0),
+          normal_z: roundCoord(hsDraftPoint?.nz, 0.0),
+          order: hsList.length + 1,
+        });
+        hsDraftPoint = null;
+        resetHotspotForm();
+      }
+    }
+
+    async function saveHotspots() {
+      if (!hsPlant) return;
+      const btn = document.getElementById('hsSaveAllBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const payloadHotspots = hsList.map((h, idx) => ({
+        hotspot_id: h.hotspot_id,
+        title_my: (h.title_my || h.title_en || h.hotspot_id).trim(),
+        title_en: (h.title_en || h.title_my || h.hotspot_id).trim(),
+        description_my: h.description_my || '',
+        description_en: h.description_en || '',
+        position_x: roundCoord(h.position_x),
+        position_y: roundCoord(h.position_y),
+        position_z: roundCoord(h.position_z),
+        normal_x: roundCoord(h.normal_x, 0.0),
+        normal_y: roundCoord(h.normal_y, 1.0),
+        normal_z: roundCoord(h.normal_z, 0.0),
+        order: idx + 1,
+      }));
+
+      try {
+        const res = await fetch(`${API}/plants/${encodeURIComponent(hsPlant.plant_id)}`, {
+          method: 'PATCH',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ hotspots: payloadHotspots }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(formatApiError(data.detail, `Save failed (${res.status})`), false);
+          return;
+        }
+        showToast(`Saved ${payloadHotspots.length} hotspot(s) for '${hsPlant.name_en}'.`, true);
+        closeHotspotEditor();
+        await loadData();
+      } catch (err) {
+        showToast('Failed to save hotspots: ' + err.message, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Hotspots';
+      }
+    }
+
+    (function initModelViewerClickAndDrag() {
+      const mv = document.getElementById('hotspotModelViewer');
+      mv.addEventListener('pointerdown', (e) => {
+        if (hsDragState) return;
+        hsPointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!hsDragState) return;
+        if (Math.abs(e.clientX - hsDragState.startX) > 2 || Math.abs(e.clientY - hsDragState.startY) > 2) {
+          hsDragState.moved = true;
+        }
+        if (typeof mv.positionAndNormalFromPoint !== 'function') return;
+        const hit = mv.positionAndNormalFromPoint(e.clientX, e.clientY);
+        if (!hit || !hit.position) return;
+
+        const x = roundCoord(hit.position.x);
+        const y = roundCoord(hit.position.y);
+        const z = roundCoord(hit.position.z);
+        const nx = hit.normal ? roundCoord(hit.normal.x, 0) : 0;
+        const ny = hit.normal ? roundCoord(hit.normal.y, 1) : 1;
+        const nz = hit.normal ? roundCoord(hit.normal.z, 0) : 0;
+
+        const posStr = `${x}m ${y}m ${z}m`;
+        const normStr = `${nx}m ${ny}m ${nz}m`;
+        hsDragState.pin.setAttribute('data-position', posStr);
+        hsDragState.pin.setAttribute('data-normal', normStr);
+        if (typeof mv.updateHotspot === 'function' && hsDragState.slotName) {
+          mv.updateHotspot({ name: hsDragState.slotName, position: posStr, normal: normStr });
+        }
+
+        document.getElementById('hsX').value = x.toFixed(3);
+        document.getElementById('hsY').value = y.toFixed(3);
+        document.getElementById('hsZ').value = z.toFixed(3);
+        document.getElementById('hsPickedCoords').textContent = `Picked: (${x}, ${y}, ${z})`;
+        document.getElementById('hsClickHint').textContent = 'Dragging hotspot on 3D surface...';
+
+        if (hsDragState.targetType === 'existing' && hsList[hsDragState.idx]) {
+          hsList[hsDragState.idx].position_x = x;
+          hsList[hsDragState.idx].position_y = y;
+          hsList[hsDragState.idx].position_z = z;
+          hsList[hsDragState.idx].normal_x = nx;
+          hsList[hsDragState.idx].normal_y = ny;
+          hsList[hsDragState.idx].normal_z = nz;
+        } else if (hsDragState.targetType === 'draft') {
+          hsDraftPoint = { x, y, z, nx, ny, nz };
+        }
+      });
+
+      function endPinDrag() {
+        if (!hsDragState) return;
+        hsDragState.pin.classList.remove('dragging');
+        mv.cameraControls = true;
+        if (hsDragState.moved) {
+          document.getElementById('hsClickHint').textContent = 'Hotspot moved! Rotate model to verify alignment, then Save Hotspots.';
+          renderHotspotList();
+        }
+        hsDragState = null;
+      }
+
+      window.addEventListener('pointerup', endPinDrag);
+      window.addEventListener('pointercancel', endPinDrag);
+
+      mv.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.mv-hotspot-pin')) return;
+        if (hsPointerDownPos) {
+          const dx = Math.abs(e.clientX - hsPointerDownPos.x);
+          const dy = Math.abs(e.clientY - hsPointerDownPos.y);
+          if (dx > 5 || dy > 5) return; // Ignore camera orbit drags
+        }
+        if (typeof mv.positionAndNormalFromPoint !== 'function') return;
+        const hit = mv.positionAndNormalFromPoint(e.clientX, e.clientY);
+        if (!hit || !hit.position) {
+          document.getElementById('hsClickHint').textContent = 'Missed mesh — click directly on the 3D plant model.';
+          return;
+        }
+        const x = roundCoord(hit.position.x);
+        const y = roundCoord(hit.position.y);
+        const z = roundCoord(hit.position.z);
+        const nx = hit.normal ? roundCoord(hit.normal.x, 0) : 0;
+        const ny = hit.normal ? roundCoord(hit.normal.y, 1) : 1;
+        const nz = hit.normal ? roundCoord(hit.normal.z, 0) : 0;
+        document.getElementById('hsX').value = x.toFixed(3);
+        document.getElementById('hsY').value = y.toFixed(3);
+        document.getElementById('hsZ').value = z.toFixed(3);
+        document.getElementById('hsPickedCoords').textContent = `Picked: (${x}, ${y}, ${z})`;
+        document.getElementById('hsClickHint').textContent = 'Captured 3D coordinates from model click.';
+
+        if (hsEditingIndex >= 0 && hsList[hsEditingIndex]) {
+          hsList[hsEditingIndex].position_x = x;
+          hsList[hsEditingIndex].position_y = y;
+          hsList[hsEditingIndex].position_z = z;
+          hsList[hsEditingIndex].normal_x = nx;
+          hsList[hsEditingIndex].normal_y = ny;
+          hsList[hsEditingIndex].normal_z = nz;
+          renderHotspotEditor();
+        } else {
+          hsDraftPoint = { x, y, z, nx, ny, nz };
+          renderHotspotPins();
+        }
+      });
+    })();
 
     loadData();
   </script>

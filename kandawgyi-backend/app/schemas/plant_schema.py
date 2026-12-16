@@ -37,9 +37,12 @@ class HotspotSchema(BaseModel):
     title_en: str = Field(min_length=1, max_length=120)
     description_my: str = ""
     description_en: str = ""
-    position_x: float = Field(default=0.5, ge=0.0, le=1.0)
-    position_y: float = Field(default=0.5, ge=0.0, le=1.0)
-    position_z: float = Field(default=0.0, ge=-10.0, le=10.0)
+    position_x: float = Field(default=0.5, ge=-100.0, le=100.0)
+    position_y: float = Field(default=0.5, ge=-100.0, le=100.0)
+    position_z: float = Field(default=0.0, ge=-100.0, le=100.0)
+    normal_x: float = Field(default=0.0, ge=-10.0, le=10.0)
+    normal_y: float = Field(default=1.0, ge=-10.0, le=10.0)
+    normal_z: float = Field(default=0.0, ge=-10.0, le=10.0)
     order: int = 0
 
 
@@ -53,6 +56,9 @@ class ZoneBase(BaseModel):
     name_en: str = Field(min_length=1, max_length=120)
     description_my: str = ""
     description_en: str = ""
+    directions_my: str = ""
+    directions_en: str = ""
+    landmarks: list[str] = Field(default_factory=list)
     icon: str = "local_florist"
     color_hex: str = Field(default="#2E7D32", pattern=r"^#[0-9a-fA-F]{6}$")
     order: int = 0
@@ -75,6 +81,9 @@ class ZoneUpdate(BaseModel):
     name_en: str | None = Field(default=None, min_length=1, max_length=120)
     description_my: str | None = None
     description_en: str | None = None
+    directions_my: str | None = None
+    directions_en: str | None = None
+    landmarks: list[str] | None = None
     icon: str | None = None
     color_hex: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     order: int | None = None
@@ -217,6 +226,42 @@ class MessageResponse(BaseModel):
 
     message: str
     plant_id: str | None = None
+
+
+class PlantIdentifyResponse(BaseModel):
+    """Few-Shot ONNX အပင်ခွဲခြားမှု ရလဒ်။"""
+
+    recognized: bool
+    confidence: float
+    message: str
+    plant: PlantResponse | None = None
+
+
+class ChatRequest(BaseModel):
+    """AI Botanical Tour Guide မေးခွန်း Request။"""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class ChatSource(BaseModel):
+    """RAG မှ ပြန်လည်ရရှိသော ဆက်စပ်အပင် အညွှန်း။"""
+
+    plant_id: str
+    name_en: str
+    name_my: str
+    score: float
+
+
+class ChatResponse(BaseModel):
+    """AI Botanical Tour Guide ဖြေကြားချက် Response။"""
+
+    answer: str
+    sources: list[ChatSource] = Field(default_factory=list)
+    zone_id: str | None = None
+    zone_name_en: str | None = None
+    zone_name_my: str | None = None
 
 
 class HealthResponse(BaseModel):

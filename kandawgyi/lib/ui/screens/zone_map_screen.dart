@@ -16,23 +16,49 @@ import 'search_screen.dart';
 /// ကန်တော်ကြီးဥယျာဉ်အတွင်းရှိ ဇုန်များနှင့် ဇုန်အလိုက် အပင်များကို
 /// လမ်းညွှန်ပြသသော စာမျက်နှာ (FR-05)။
 class ZoneMapScreen extends StatefulWidget {
-  const ZoneMapScreen({super.key});
+  const ZoneMapScreen({super.key, this.initialZoneId});
+
+  final String? initialZoneId;
 
   @override
   State<ZoneMapScreen> createState() => _ZoneMapScreenState();
 }
 
 class _ZoneMapScreenState extends State<ZoneMapScreen> {
+  bool _openedInitialZone = false;
+  String? _selectedZoneId;
+
   @override
   void initState() {
     super.initState();
+    _selectedZoneId = widget.initialZoneId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final bloc = context.read<PlantBloc>();
       if (bloc.state.isInitial || !bloc.state.hasData) {
         bloc.add(const LoadPlants());
+      } else {
+        _openInitialZoneIfNeeded(bloc.state.zones);
       }
     });
+  }
+
+  void _openInitialZoneIfNeeded(List<ZoneModel> zones) {
+    if (_openedInitialZone || widget.initialZoneId == null) return;
+    for (final zone in zones) {
+      if (zone.zoneId == widget.initialZoneId) {
+        _openedInitialZone = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _selectAndShowZone(context, zone);
+        });
+        break;
+      }
+    }
+  }
+
+  void _selectAndShowZone(BuildContext context, ZoneModel zone) {
+    setState(() => _selectedZoneId = zone.zoneId);
+    _showZoneSheet(context, zone);
   }
 
   @override
@@ -68,6 +94,8 @@ class _ZoneMapScreenState extends State<ZoneMapScreen> {
             );
           }
 
+          _openInitialZoneIfNeeded(state.zones);
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
@@ -82,7 +110,8 @@ class _ZoneMapScreenState extends State<ZoneMapScreen> {
               const SizedBox(height: 12),
               _GardenMap(
                 zones: state.zones,
-                onZoneTap: (zone) => _showZoneSheet(context, zone),
+                selectedZoneId: _selectedZoneId,
+                onZoneTap: (zone) => _selectAndShowZone(context, zone),
               ),
               const SizedBox(height: 20),
               Row(
@@ -238,15 +267,20 @@ class _ZoneMapScreenState extends State<ZoneMapScreen> {
 }
 
 class _GardenMap extends StatelessWidget {
-  const _GardenMap({required this.zones, required this.onZoneTap});
+  const _GardenMap({
+    required this.zones,
+    required this.selectedZoneId,
+    required this.onZoneTap,
+  });
 
   final List<ZoneModel> zones;
+  final String? selectedZoneId;
   final ValueChanged<ZoneModel> onZoneTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 250,
+      height: 270,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.divider),
@@ -256,8 +290,13 @@ class _GardenMap extends StatelessWidget {
         builder: (context, constraints) {
           return Stack(
             children: [
-              const Positioned.fill(
-                child: CustomPaint(painter: _GardenMapPainter()),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _GardenMapPainter(
+                    zones: zones,
+                    selectedZoneId: selectedZoneId,
+                  ),
+                ),
               ),
               Positioned(
                 top: 12,
@@ -268,7 +307,7 @@ class _GardenMap extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: Colors.white.withValues(alpha: 0.86),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -291,6 +330,33 @@ class _GardenMap extends StatelessWidget {
                   ),
                 ),
               ),
+              // Lake label
+              Positioned(
+                left: constraints.maxWidth * 0.72,
+                top: constraints.maxHeight * 0.56,
+                child: Text(
+                  context.tr('ရေကန်', 'Lake'),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: const Color(0xFF01579B).withValues(alpha: 0.7),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+              // Entrance marker at bottom-left start of main pathway
+              Positioned(
+                left: (constraints.maxWidth * 0.08 - 18).clamp(
+                  6.0,
+                  constraints.maxWidth - 96,
+                ),
+                top: (constraints.maxHeight * 0.86 - 20).clamp(
+                  6.0,
+                  constraints.maxHeight - 36,
+                ),
+                child: _EntranceMarker(
+                  label: context.tr('ဝင်ပေါက်', 'Entrance'),
+                ),
+              ),
               for (final zone in zones)
                 Positioned(
                   left: (zone.mapX * constraints.maxWidth - 27).clamp(
@@ -298,10 +364,14 @@ class _GardenMap extends StatelessWidget {
                     constraints.maxWidth - 54,
                   ),
                   top: (zone.mapY * constraints.maxHeight - 34).clamp(
-                    40.0,
-                    constraints.maxHeight - 60,
+                    32.0,
+                    constraints.maxHeight - 62,
                   ),
-                  child: _ZoneMarker(zone: zone, onTap: () => onZoneTap(zone)),
+                  child: _ZoneMarker(
+                    zone: zone,
+                    isSelected: zone.zoneId == selectedZoneId,
+                    onTap: () => onZoneTap(zone),
+                  ),
                 ),
             ],
           );
@@ -311,10 +381,55 @@ class _GardenMap extends StatelessWidget {
   }
 }
 
+class _EntranceMarker extends StatelessWidget {
+  const _EntranceMarker({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.login_rounded, color: Colors.white, size: 13),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ZoneMarker extends StatelessWidget {
-  const _ZoneMarker({required this.zone, required this.onTap});
+  const _ZoneMarker({
+    required this.zone,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   final ZoneModel zone;
+  final bool isSelected;
   final VoidCallback onTap;
 
   @override
@@ -330,34 +445,50 @@ class _ZoneMarker extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                if (isSelected) _PulseHalo(color: color),
+                Container(
+                  width: isSelected ? 50 : 44,
+                  height: isSelected ? 50 : 44,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white,
+                      width: isSelected ? 3.5 : 2.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.withValues(alpha: isSelected ? 0.55 : 0.35),
+                        blurRadius: isSelected ? 14 : 9,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Icon(zoneIcon(zone.icon), color: Colors.white, size: 23),
+                  child: Icon(
+                    zoneIcon(zone.icon),
+                    color: Colors.white,
+                    size: isSelected ? 25 : 22,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 3),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.92),
+                color: isSelected ? color : Colors.white.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(6),
+                border: isSelected
+                    ? Border.all(color: Colors.white, width: 1)
+                    : null,
               ),
               child: Text(
                 zone.name(strings.isMyanmar),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.textPrimary,
+                  color: isSelected ? Colors.white : AppColors.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 9,
                 ),
@@ -370,8 +501,71 @@ class _ZoneMarker extends StatelessWidget {
   }
 }
 
+class _PulseHalo extends StatefulWidget {
+  const _PulseHalo({required this.color});
+
+  final Color color;
+
+  @override
+  State<_PulseHalo> createState() => _PulseHaloState();
+}
+
+class _PulseHaloState extends State<_PulseHalo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        return Container(
+          width: 48 + (t * 20),
+          height: 48 + (t * 20),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color.withValues(alpha: (1 - t) * 0.4),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _GardenMapPainter extends CustomPainter {
-  const _GardenMapPainter();
+  const _GardenMapPainter({
+    required this.zones,
+    required this.selectedZoneId,
+  });
+
+  final List<ZoneModel> zones;
+  final String? selectedZoneId;
+
+  static const Offset _entrance = Offset(0.08, 0.86);
+  static const Offset _junctionLower = Offset(0.32, 0.66);
+  static const Offset _junctionCenter = Offset(0.50, 0.48);
+  static const Offset _junctionUpper = Offset(0.68, 0.30);
+
+  Offset _branchAnchor(ZoneModel zone) {
+    return switch (zone.zoneId) {
+      'medicinal' => _junctionLower,
+      'cherry_zone' => _junctionCenter,
+      'orchid' => _junctionCenter,
+      'rose' => _junctionUpper,
+      'water' => _junctionCenter,
+      _ => _junctionCenter,
+    };
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -380,84 +574,181 @@ class _GardenMapPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFDCECCF), Color(0xFFBFDDAF)],
+        colors: [Color(0xFFE2F1D5), Color(0xFFC2DFAF)],
       ).createShader(rect);
     canvas.drawRect(rect, background);
 
-    // ရေကန်
-    final lake = Paint()..color = const Color(0xFF9CCFE8);
+    // Soft garden lawn / terrain patches
+    final lawnPaint = Paint()
+      ..color = const Color(0xFFB5D8A0).withValues(alpha: 0.45);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.width * 0.74, size.height * 0.72),
+        center: Offset(size.width * 0.24, size.height * 0.28),
+        width: size.width * 0.34,
+        height: size.height * 0.30,
+      ),
+      lawnPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.72, size.height * 0.24),
+        width: size.width * 0.32,
+        height: size.height * 0.26,
+      ),
+      lawnPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.26, size.height * 0.72),
+        width: size.width * 0.30,
+        height: size.height * 0.26,
+      ),
+      lawnPaint,
+    );
+
+    // Lake / Water Zone
+    final lake = Paint()..color = const Color(0xFF98CDE8);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.75, size.height * 0.74),
         width: size.width * 0.42,
         height: size.height * 0.38,
       ),
       lake,
     );
     final lakeHighlight = Paint()
-      ..color = Colors.white.withValues(alpha: 0.35)
+      ..color = Colors.white.withValues(alpha: 0.4)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.width * 0.74, size.height * 0.72),
+        center: Offset(size.width * 0.75, size.height * 0.74),
         width: size.width * 0.30,
-        height: size.height * 0.22,
+        height: size.height * 0.24,
       ),
       lakeHighlight,
     );
 
-    // လမ်းကြောင်းများ
-    final pathPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.75)
+    Offset p(Offset norm) => Offset(norm.dx * size.width, norm.dy * size.height);
+
+    // Secondary branching footpaths to each zone
+    final branchPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.62)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
+      ..strokeWidth = 5
       ..strokeCap = StrokeCap.round;
-    final path = Path()
-      ..moveTo(size.width * 0.08, size.height * 0.86)
+
+    for (final zone in zones) {
+      final anchor = _branchAnchor(zone);
+      final target = Offset(zone.mapX, zone.mapY);
+      if ((anchor - target).distance > 0.03) {
+        final branch = Path()
+          ..moveTo(p(anchor).dx, p(anchor).dy)
+          ..quadraticBezierTo(
+            p(Offset((anchor.dx + target.dx) / 2, anchor.dy)).dx,
+            p(Offset((anchor.dx + target.dx) / 2, anchor.dy)).dy,
+            p(target).dx,
+            p(target).dy,
+          );
+        canvas.drawPath(branch, branchPaint);
+      }
+    }
+
+    // Main Pathway (Entrance -> Center -> Northeast)
+    final pathPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    final mainPath = Path()
+      ..moveTo(p(_entrance).dx, p(_entrance).dy)
       ..cubicTo(
-        size.width * 0.28,
-        size.height * 0.62,
-        size.width * 0.40,
-        size.height * 0.55,
-        size.width * 0.52,
-        size.height * 0.48,
+        size.width * 0.24,
+        size.height * 0.72,
+        size.width * 0.38,
+        size.height * 0.58,
+        p(_junctionCenter).dx,
+        p(_junctionCenter).dy,
       )
       ..cubicTo(
-        size.width * 0.68,
-        size.height * 0.38,
-        size.width * 0.78,
-        size.height * 0.34,
+        size.width * 0.62,
+        size.height * 0.36,
+        size.width * 0.76,
+        size.height * 0.28,
         size.width * 0.92,
         size.height * 0.12,
       );
-    canvas.drawPath(path, pathPaint);
+    canvas.drawPath(mainPath, pathPaint);
 
     final pathEdge = Paint()
-      ..color = const Color(0xFF8FAE7B).withValues(alpha: 0.4)
+      ..color = const Color(0xFF8FAE7B).withValues(alpha: 0.42)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawPath(path, pathEdge);
+      ..strokeWidth = 1.2;
+    canvas.drawPath(mainPath, pathEdge);
 
-    // သစ်ပင်အစက်များ
+    // Highlighted route from Entrance to selected zone
+    if (selectedZoneId != null) {
+      ZoneModel? targetZone;
+      for (final z in zones) {
+        if (z.zoneId == selectedZoneId) {
+          targetZone = z;
+          break;
+        }
+      }
+      if (targetZone != null) {
+        final routeColor = AppColors.fromHex(targetZone.colorHex);
+        final routePath = Path()..moveTo(p(_entrance).dx, p(_entrance).dy);
+        final target = Offset(targetZone.mapX, targetZone.mapY);
+
+        if (targetZone.zoneId == 'medicinal') {
+          routePath.lineTo(p(_junctionLower).dx, p(_junctionLower).dy);
+        } else if (targetZone.zoneId == 'rose') {
+          routePath
+            ..lineTo(p(_junctionCenter).dx, p(_junctionCenter).dy)
+            ..lineTo(p(_junctionUpper).dx, p(_junctionUpper).dy);
+        } else {
+          routePath.lineTo(p(_junctionCenter).dx, p(_junctionCenter).dy);
+        }
+        routePath.lineTo(p(target).dx, p(target).dy);
+
+        final glowPaint = Paint()
+          ..color = Colors.white.withValues(alpha: 0.9)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        final highlightPaint = Paint()
+          ..color = routeColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        canvas.drawPath(routePath, glowPaint);
+        canvas.drawPath(routePath, highlightPaint);
+      }
+    }
+
+    // Tree accents
     final treePaint = Paint()..color = const Color(0xFF5B9B4A);
     final treeLight = Paint()..color = const Color(0xFF7DB96A);
     for (final point in const [
       Offset(0.12, 0.20),
-      Offset(0.18, 0.36),
-      Offset(0.34, 0.14),
-      Offset(0.48, 0.70),
-      Offset(0.56, 0.86),
-      Offset(0.88, 0.48),
-      Offset(0.90, 0.72),
-      Offset(0.38, 0.86),
+      Offset(0.16, 0.42),
+      Offset(0.36, 0.14),
+      Offset(0.46, 0.76),
+      Offset(0.56, 0.88),
+      Offset(0.88, 0.46),
+      Offset(0.92, 0.72),
+      Offset(0.38, 0.88),
     ]) {
-      final center = Offset(point.dx * size.width, point.dy * size.height);
+      final center = p(point);
       canvas.drawCircle(center, 7, treePaint);
       canvas.drawCircle(center.translate(-2.5, -2.5), 3, treeLight);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GardenMapPainter oldDelegate) =>
+      oldDelegate.selectedZoneId != selectedZoneId ||
+      oldDelegate.zones.length != zones.length;
 }

@@ -79,4 +79,4 @@ Future<void> _warmUp(PlantRepository repository) async {
   } catch (_) {
     // အင်တာနက်မရှိပါက Cache ဒေတာဖြင့် ဆက်လက် အသုံးပြုနိုင်သည်။
   }
-}
+} 

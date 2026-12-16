@@ -30,9 +30,12 @@ class Hotspot(BaseModel):
     title_en: str = Field(min_length=1, max_length=120)
     description_my: str = ""
     description_en: str = ""
-    position_x: float = Field(default=0.5, ge=0.0, le=1.0)
-    position_y: float = Field(default=0.5, ge=0.0, le=1.0)
-    position_z: float = Field(default=0.0, ge=-10.0, le=10.0)
+    position_x: float = Field(default=0.5, ge=-100.0, le=100.0)
+    position_y: float = Field(default=0.5, ge=-100.0, le=100.0)
+    position_z: float = Field(default=0.0, ge=-100.0, le=100.0)
+    normal_x: float = Field(default=0.0, ge=-10.0, le=10.0)
+    normal_y: float = Field(default=1.0, ge=-10.0, le=10.0)
+    normal_z: float = Field(default=0.0, ge=-10.0, le=10.0)
     order: int = 0
 
 
@@ -44,6 +47,9 @@ class Zone(Document):
     name_en: str = Field(min_length=1, max_length=120)
     description_my: str = ""
     description_en: str = ""
+    directions_my: str = ""
+    directions_en: str = ""
+    landmarks: list[str] = Field(default_factory=list)
     icon: str = "local_florist"
     color_hex: str = "#2E7D32"
     order: int = 0

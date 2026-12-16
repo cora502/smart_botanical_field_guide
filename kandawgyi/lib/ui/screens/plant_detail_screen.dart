@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
+import '../../logic/plant/plant_bloc.dart';
 import '../../models/hotspot_model.dart';
 import '../../models/plant_model.dart';
 import '../widgets/model_viewer_card.dart';
@@ -17,15 +19,33 @@ class PlantDetailScreen extends StatelessWidget {
 
   final PlantModel plant;
 
+  PlantModel _resolveLatestPlant(BuildContext context) {
+    try {
+      return context.select<PlantBloc, PlantModel>((bloc) {
+        for (final item in bloc.state.allPlants) {
+          if (item.plantId == plant.plantId) return item;
+        }
+        final selected = bloc.state.selectedPlant;
+        if (selected != null && selected.plantId == plant.plantId) {
+          return selected;
+        }
+        return plant;
+      });
+    } catch (_) {
+      return plant;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentPlant = _resolveLatestPlant(context);
     final strings = context.strings;
     final isMyanmar = strings.isMyanmar;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          plant.name(isMyanmar),
+          currentPlant.name(isMyanmar),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -33,16 +53,16 @@ class PlantDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
         children: [
-          ModelViewerCard(plant: plant),
+          ModelViewerCard(plant: currentPlant),
           const SizedBox(height: 16),
-          _IdentityCard(plant: plant),
+          _IdentityCard(plant: currentPlant),
           const SizedBox(height: 12),
           SectionCard(
             title: strings.description,
             icon: Icons.menu_book_outlined,
             child: _BilingualText(
-              primary: plant.description(isMyanmar),
-              secondary: plant.description(!isMyanmar),
+              primary: currentPlant.description(isMyanmar),
+              secondary: currentPlant.description(!isMyanmar),
             ),
           ),
           const SizedBox(height: 12),
@@ -51,8 +71,8 @@ class PlantDetailScreen extends StatelessWidget {
             icon: Icons.spa_outlined,
             accent: const Color(0xFF2E7D32),
             child: _BilingualText(
-              primary: plant.medicinalUses(isMyanmar),
-              secondary: plant.medicinalUses(!isMyanmar),
+              primary: currentPlant.medicinalUses(isMyanmar),
+              secondary: currentPlant.medicinalUses(!isMyanmar),
             ),
           ),
           const SizedBox(height: 12),
@@ -61,8 +81,8 @@ class PlantDetailScreen extends StatelessWidget {
             icon: Icons.eco_outlined,
             accent: const Color(0xFF0277BD),
             child: _BilingualText(
-              primary: plant.ecologicalUses(isMyanmar),
-              secondary: plant.ecologicalUses(!isMyanmar),
+              primary: currentPlant.ecologicalUses(isMyanmar),
+              secondary: currentPlant.ecologicalUses(!isMyanmar),
             ),
           ),
           const SizedBox(height: 12),
@@ -71,13 +91,13 @@ class PlantDetailScreen extends StatelessWidget {
             icon: Icons.touch_app_outlined,
             accent: AppColors.accent,
             trailing: Text(
-              '${plant.hotspots.length}',
+              '${currentPlant.hotspots.length}',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppColors.accent,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            child: plant.hotspots.isEmpty
+            child: currentPlant.hotspots.isEmpty
                 ? Text(
                     context.tr(
                       'ဤအပင်အတွက် 3D အမှတ်အသား မရှိသေးပါ။',
@@ -95,12 +115,12 @@ class PlantDetailScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       for (
                         var index = 0;
-                        index < plant.hotspots.length;
+                        index < currentPlant.hotspots.length;
                         index++
                       )
                         _HotspotTile(
                           number: index + 1,
-                          hotspot: plant.hotspots[index],
+                          hotspot: currentPlant.hotspots[index],
                         ),
                     ],
                   ),

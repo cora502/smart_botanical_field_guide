@@ -12,6 +12,7 @@ import '../../logic/qr/qr_scanner_cubit.dart';
 import '../../logic/qr/qr_scanner_state.dart';
 import '../../repositories/plant_repository.dart';
 import '../../services/qr_image_decoder.dart';
+import '../widgets/ai_identify_helper.dart';
 import 'plant_detail_screen.dart';
 
 /// QR Code ဖတ်ပြီး အပင်အသေးစိတ်သို့ ချိတ်ဆက်ပေးသော စာမျက်နှာ (FR-01)။
@@ -416,6 +417,18 @@ class _QrScannerViewState extends State<_QrScannerView>
                           runSpacing: 8,
                           alignment: WrapAlignment.center,
                           children: [
+                            FilledButton.icon(
+                              onPressed: () => startAiPlantIdentify(
+                                context,
+                                beforePick: _stopCamera,
+                                onResume: _startCamera,
+                              ),
+                              icon: const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 17,
+                              ),
+                              label: const Text('Identify Plant (AI)'),
+                            ),
                             FilledButton.icon(
                               onPressed: _pickQrPhoto,
                               icon: const Icon(

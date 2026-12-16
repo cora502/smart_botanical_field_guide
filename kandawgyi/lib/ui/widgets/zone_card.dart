@@ -97,6 +97,7 @@ IconData zoneIcon(String name) {
     'spa' => Icons.spa_rounded,
     'water' => Icons.water_rounded,
     'park' => Icons.park_rounded,
+    'cherry' => Icons.yard_rounded,
     _ => Icons.local_florist_rounded,
   };
 }

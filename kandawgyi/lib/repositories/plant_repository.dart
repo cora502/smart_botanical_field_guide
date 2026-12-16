@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
+
 import '../cache/local_cache.dart';
 import '../cache/seed_loader.dart';
 import '../models/models.dart';
@@ -109,10 +111,19 @@ class PlantRepository {
     final cached = _cache.findPlant(plantId);
     if (!forceRefresh && cached != null) return cached;
 
-    final remote = await _api.fetchPlantById(plantId);
-    await _cache.upsertPlants([remote]);
-    unawaited(_modelCache.prefetch(remote));
-    return remote;
+    try {
+      final remote = await _api.fetchPlantById(plantId);
+      await _cache.upsertPlants([remote]);
+      unawaited(_modelCache.prefetch(remote));
+      return remote;
+    } on ApiException {
+      if (cached != null) return cached;
+      if (await ensureOfflineSeed()) {
+        final seeded = _cache.findPlant(plantId);
+        if (seeded != null) return seeded;
+      }
+      rethrow;
+    }
   }
 
   /// QR Code ဖြင့် အပင်ကို ရှာသည်။ အော့ဖ်လိုင်းတွင်လည်း Cache မှ ရှာနိုင်သည်။
@@ -161,6 +172,36 @@ class PlantRepository {
 
     _prefetchModels(result.plants);
     return result;
+  }
+
+  /// Identify a plant from a photo using the backend AI endpoint.
+  Future<PlantIdentifyResultModel> identifyPlant(XFile imageFile) async {
+    if (!await isOnline()) {
+      throw ApiException(
+        messageMy: 'အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။',
+        messageEn: 'No internet connection. Please connect to identify plants with AI.',
+        isOffline: true,
+      );
+    }
+
+    final result = await _api.identifyPlant(imageFile);
+    if (result.recognized && result.plant != null) {
+      await _cache.upsertPlants([result.plant!]);
+      unawaited(_modelCache.prefetch(result.plant!));
+    }
+    return result;
+  }
+
+  /// Ask the AI Botanical Tour Guide a question via `POST /api/v1/chat`.
+  Future<ChatResponseModel> askBotanicalGuide(String question) async {
+    if (!await isOnline()) {
+      throw ApiException(
+        messageMy: 'အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။ AI လမ်းညွှန်ကို အသုံးပြုရန် အင်တာနက်ချိတ်ဆက်ပါ။',
+        messageEn: 'No internet connection. Please connect to chat with the AI Guide.',
+        isOffline: true,
+      );
+    }
+    return _api.askBotanicalGuide(question);
   }
 
   /// ModelViewer အတွက် ဒေတာ Source (asset/file/url) ကို ရှာသည်။

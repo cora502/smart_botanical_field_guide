@@ -48,15 +48,35 @@ class PlantState {
   bool get hasError => errorMy != null || errorEn != null;
   bool get hasDetailError => detailErrorMy != null || detailErrorEn != null;
 
-  /// ပင်မစာမျက်နှာတွင် ပြသရန် ဇုန်အလိုက် ကိုယ်စားပြု အပင် ၄ မျိုး။
+  static const List<String> _preferredFeaturedIds = [
+    'rose_02',
+    'cherry_01',
+    'orchid_03',
+    'water_02',
+  ];
+
+  /// ပင်မစာမျက်နှာတွင် ပြသရန် အထူးရွေးချယ်ထားသော အပင် ၄ မျိုး။
   /// ရှာဖွေမှု Filter များ၏ သက်ရောက်မှု မရှိစေရန် သီးခြား တွက်ချက်သည်။
   List<PlantModel> get featuredPlants {
     if (allPlants.isEmpty) return const [];
-    final sorted = List<PlantModel>.from(allPlants)
-      ..sort((a, b) => a.nameEn.toLowerCase().compareTo(b.nameEn.toLowerCase()));
+    final byId = <String, PlantModel>{
+      for (final plant in allPlants) plant.plantId: plant,
+    };
     final picked = <PlantModel>[];
     final seenZones = <String>{};
+
+    for (final id in _preferredFeaturedIds) {
+      final plant = byId[id];
+      if (plant != null && seenZones.add(plant.zoneId)) {
+        picked.add(plant);
+        if (picked.length == 4) return picked;
+      }
+    }
+
+    final sorted = List<PlantModel>.from(allPlants)
+      ..sort((a, b) => a.nameEn.toLowerCase().compareTo(b.nameEn.toLowerCase()));
     for (final plant in sorted) {
+      if (plant.plantId == 'med_03') continue;
       if (seenZones.add(plant.zoneId)) {
         picked.add(plant);
         if (picked.length == 4) return picked;

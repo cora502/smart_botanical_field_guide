@@ -11,10 +11,12 @@ import '../../logic/sync/sync_cubit.dart';
 import '../../logic/sync/sync_state.dart';
 import '../../models/plant_model.dart';
 import '../../repositories/plant_repository.dart';
+import '../widgets/ai_identify_helper.dart';
 import '../widgets/app_empty_state.dart';
 import '../widgets/connectivity_banner.dart';
 import '../widgets/plant_card.dart';
 import '../widgets/section_card.dart';
+import 'chat_screen.dart';
 import 'plant_detail_screen.dart';
 import 'qr_scanner_screen.dart';
 import 'search_screen.dart';
@@ -51,6 +53,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final strings = context.strings;
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openChat(context),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.auto_awesome_rounded),
+        label: Text(context.tr('AI လမ်းညွှန်', 'AI Guide')),
+      ),
       body: MultiBlocListener(
         listeners: [
           BlocListener<PlantBloc, PlantState>(
@@ -62,7 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           BlocListener<SyncCubit, SyncState>(
             listenWhen: (previous, current) =>
-                previous.status != current.status,
+                previous.status != current.status ||
+                previous.isOffline != current.isOffline,
             listener: (context, syncState) {
               if (syncState.isSuccess) {
                 context.read<PlantBloc>().add(const LoadPlants(silent: true));
@@ -74,6 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       '${syncState.changeCount} updates synced successfully.',
                     ),
                   );
+                }
+              } else if (syncState.isOffline) {
+                if (!context.read<PlantBloc>().state.hasData) {
+                  context.read<PlantBloc>().add(const LoadPlants(silent: true));
                 }
               } else if (syncState.isFailure &&
                   !context.read<PlantBloc>().state.isOffline) {
@@ -136,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   else ...[
                     _QuickActions(
                       onScan: () => _openScanner(context),
+                      onIdentifyAi: () => startAiPlantIdentify(context),
                       onSearch: () => _openSearch(context),
                       onZones: () => _openZones(context),
                       onSync: () => context.read<SyncCubit>().sync(),
@@ -230,6 +245,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openZones(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const ZoneMapScreen()));
+  }
+
+  void _openChat(BuildContext context) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ChatScreen()));
   }
 
   void _showSnack(BuildContext context, String message) {
@@ -450,12 +470,14 @@ class _HeaderButton extends StatelessWidget {
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
     required this.onScan,
+    required this.onIdentifyAi,
     required this.onSearch,
     required this.onZones,
     required this.onSync,
   });
 
   final VoidCallback onScan;
+  final VoidCallback onIdentifyAi;
   final VoidCallback onSearch;
   final VoidCallback onZones;
   final VoidCallback onSync;
@@ -511,6 +533,14 @@ class _QuickActions extends StatelessWidget {
                 onTap: onSync,
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          _QuickAction(
+            icon: Icons.auto_awesome_rounded,
+            title: 'Identify Plant (AI)',
+            subtitle: 'Take or upload a plant photo',
+            color: const Color(0xFF00897B),
+            onTap: onIdentifyAi,
           ),
         ],
       ),

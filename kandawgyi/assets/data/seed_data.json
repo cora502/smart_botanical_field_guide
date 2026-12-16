@@ -6,6 +6,12 @@
       "name_en": "Orchid Garden",
       "description_my": "ရှားပါးသစ်ခွမျိုးစိတ်များ စုဝေးထားသော ဇုန်။",
       "description_en": "A collection of rare and native orchid species.",
+      "directions_my": "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်အထိ လျှောက်ပြီး ဘယ်ဘက် (အနောက်မြောက်) လမ်းခွဲသို့ ချိုးကွေ့ပါက သစ်ခွဥယျာဉ်သို့ ရောက်ရှိပါမည်။",
+      "directions_en": "From the Entrance, follow the Main Pathway to the Cherry Blossom Zone, then take the left (northwest) branch to reach the Orchid Garden.",
+      "landmarks": [
+        "Main Pathway (အလယ်လမ်းမကြီး)",
+        "Northwest of Cherry Blossom Zone (ချယ်ရီပန်းဇုန်)"
+      ],
       "icon": "local_florist",
       "color_hex": "#8E44AD",
       "order": 1,
@@ -13,10 +19,10 @@
       "map_y": 0.28,
       "latitude": null,
       "longitude": null,
-      "id": "6b12d23add5a103281d5ea79",
+      "id": "6b2012dd97d6a0fb94f89b84",
       "plant_count": 4,
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000"
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000"
     },
     {
       "zone_id": "rose",
@@ -24,6 +30,12 @@
       "name_en": "Rose Garden",
       "description_my": "ရောင်စုံနှင်းဆီများ စိုက်ပျိုးထားသော အလှအပဇုန်။",
       "description_en": "A colourful formal garden dedicated to roses.",
+      "directions_my": "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်ကို ဖြတ်ကျော်ပြီး အရှေ့မြောက်ဘက်သို့ ဆက်လျှောက်ပါက နှင်းဆီဥယျာဉ်သို့ ရောက်ရှိပါမည်။",
+      "directions_en": "From the Entrance, walk along the Main Pathway past the Cherry Blossom Zone toward the northeast to reach the Rose Garden.",
+      "landmarks": [
+        "Main Pathway (အလယ်လမ်းမကြီး)",
+        "Northeast of Cherry Blossom Zone (ချယ်ရီပန်းဇုန်)"
+      ],
       "icon": "rose",
       "color_hex": "#D81B60",
       "order": 2,
@@ -31,10 +43,10 @@
       "map_y": 0.26,
       "latitude": null,
       "longitude": null,
-      "id": "6b12d23bdd5a103281d5ea7a",
+      "id": "6b2012dd97d6a0fb94f89b85",
       "plant_count": 4,
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000"
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000"
     },
     {
       "zone_id": "medicinal",
@@ -42,6 +54,12 @@
       "name_en": "Medicinal Plant Zone",
       "description_my": "မြန်မာ့ရိုးရာ ဆေးဖက်ဝင်အပင်များ လေ့လာနိုင်သောဇုန်။",
       "description_en": "Traditional medicinal plants used in Myanmar herbal medicine.",
+      "directions_my": "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ဝင်ရောက်ပြီး ချယ်ရီပန်းဇုန်မရောက်မီ ဘယ်ဘက်အနီးရှိ ဆေးဖက်ဝင်အပင်ဇုန်သို့ ရောက်ရှိပါမည်။",
+      "directions_en": "From the Entrance, walk along the Main Pathway and turn slightly left before the Cherry Blossom Zone to reach the Medicinal Plant Zone.",
+      "landmarks": [
+        "Main Pathway (အလယ်လမ်းမကြီး)",
+        "Near Entrance (ဥယျာဉ်ဝင်ပေါက်)"
+      ],
       "icon": "spa",
       "color_hex": "#2E7D32",
       "order": 3,
@@ -49,10 +67,10 @@
       "map_y": 0.72,
       "latitude": null,
       "longitude": null,
-      "id": "6b12d23bdd5a103281d5ea7b",
+      "id": "6b2012dd97d6a0fb94f89b86",
       "plant_count": 4,
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000"
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000"
     },
     {
       "zone_id": "water",
@@ -60,6 +78,12 @@
       "name_en": "Aquatic & Lakeside Zone",
       "description_my": "ကြာ၊ ဗေဒါ စသည့် ရေနေအပင်များ တည်ရှိရာဇုန်။",
       "description_en": "Lotus, waterlily and other aquatic plants around the lake.",
+      "directions_my": "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း ချယ်ရီပန်းဇုန်အနီးသို့ လျှောက်ပြီး ညာဘက် (အရှေ့တောင်) ကန်ဘေးလမ်းခွဲအတိုင်း ဆင်းပါက ရေကန်ဇုန်သို့ ရောက်ရှိပါမည်။",
+      "directions_en": "From the Entrance, walk along the Main Pathway toward the Cherry Blossom Zone, then take the right (southeast) branch down to the Lake / Water Zone.",
+      "landmarks": [
+        "Main Pathway (အလယ်လမ်းမကြီး)",
+        "Lake (ရေကန်)"
+      ],
       "icon": "water",
       "color_hex": "#0277BD",
       "order": 4,
@@ -67,10 +91,34 @@
       "map_y": 0.74,
       "latitude": null,
       "longitude": null,
-      "id": "6b12d23bdd5a103281d5ea7c",
+      "id": "6b2012de97d6a0fb94f89b87",
       "plant_count": 4,
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000"
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000"
+    },
+    {
+      "zone_id": "cherry_zone",
+      "name_my": "ချယ်ရီပန်းဇုန်",
+      "name_en": "Cherry Blossom Zone",
+      "description_my": "ပန်းနုရောင် ချယ်ရီပန်းများ ဖူးပွင့်ရာ ဇုန်။",
+      "description_en": "A scenic zone featuring Himalayan cherry blossom trees.",
+      "directions_my": "ဥယျာဉ်ဝင်ပေါက်မှ အလယ်လမ်းမကြီးအတိုင်း တည့်တည့်လျှောက်ပါက ဥယျာဉ်အလယ်ဗဟိုရှိ ချယ်ရီပန်းဇုန်သို့ တိုက်ရိုက်ရောက်ရှိပါမည်။",
+      "directions_en": "From the Entrance, walk straight up the Main Pathway to the center of the garden to reach the Cherry Blossom Zone.",
+      "landmarks": [
+        "Main Pathway (အလယ်လမ်းမကြီး)",
+        "Between Orchid Garden & Rose Garden"
+      ],
+      "icon": "cherry",
+      "color_hex": "#EC407A",
+      "order": 5,
+      "map_x": 0.5,
+      "map_y": 0.48,
+      "latitude": null,
+      "longitude": null,
+      "id": "6b2012de97d6a0fb94f89b88",
+      "plant_count": 1,
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000"
     }
   ],
   "plants": [
@@ -101,15 +149,18 @@
           "title_en": "Leaf Gel",
           "description_my": "အအေးဓာတ်ပေးသော ကြည်လင်သည့် ဂျယ်လ်။",
           "description_en": "Clear cooling gel inside the leaf.",
-          "position_x": 0.5,
-          "position_y": 0.32,
-          "position_z": 0.15,
+          "position_x": 0.073,
+          "position_y": 0.204,
+          "position_z": 0.058,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea87",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-09T06:55:47.313000",
+      "id": "6b2012df97d6a0fb94f89b93",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T06:49:29.824000",
       "is_deleted": false
     },
     {
@@ -130,8 +181,8 @@
       "ecological_uses_my": "ရေကန်၏ အောက်ဆီဂျင်ပမာဏကို ထိန်းညှိရန် အထောက်အကူပြုသည်။",
       "ecological_uses_en": "Helps maintain oxygen levels in pond water.",
       "image_url": null,
-      "model_url": "assets/models/water_02-1796878897.glb",
-      "model_size_mb": 4.71,
+      "model_url": "assets/models/waterlily.glb",
+      "model_size_mb": 0.08,
       "hotspots": [
         {
           "hotspot_id": "petal",
@@ -139,15 +190,18 @@
           "title_en": "Petal",
           "description_my": "အပြာရောင်အစွန်းရှိသော ပန်းပွင့်ချပ်များ။",
           "description_en": "Blue-tipped floating petals.",
-          "position_x": 0.46,
+          "position_x": 0.65,
           "position_y": 0.3,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23ddd5a103281d5ea8a",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-10T05:01:37.251000",
+      "id": "6b2012df97d6a0fb94f89b96",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T07:20:35.485000",
       "is_deleted": false
     },
     {
@@ -168,8 +222,8 @@
       "ecological_uses_my": "သစ်ခွမျိုးစိတ်များ ထိန်းသိမ်းရေးအတွက် မျိုးရင်းအရင်းအမြစ် ဖြစ်သည်။",
       "ecological_uses_en": "An important genetic resource for orchid conservation.",
       "image_url": null,
-      "model_url": "assets/models/orchid_03-1796878935.glb",
-      "model_size_mb": 2.22,
+      "model_url": "assets/models/orchid.glb",
+      "model_size_mb": 0.08,
       "hotspots": [
         {
           "hotspot_id": "lip",
@@ -177,15 +231,73 @@
           "title_en": "Labellum",
           "description_my": "ဝတ်မှုန်ကူးသူများကို လမ်းညွှန်ပေးသော အထူးပန်းပွင့်အစိတ်အပိုင်း။",
           "description_en": "A specialised petal that guides pollinators.",
-          "position_x": 0.43,
-          "position_y": 0.56,
-          "position_z": 0.0,
+          "position_x": -0.196,
+          "position_y": -0.108,
+          "position_z": 0.182,
+          "normal_x": -0.106,
+          "normal_y": 0.744,
+          "normal_z": 0.66,
           "order": 1
         }
       ],
-      "id": "6b12d23bdd5a103281d5ea7f",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-10T05:02:15.580000",
+      "id": "6b2012de97d6a0fb94f89b8b",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T08:14:49.901000",
+      "is_deleted": false
+    },
+    {
+      "plant_id": "cherry_01",
+      "qr_code": "cherry_01",
+      "name_my": "ချယ်ရီပန်း",
+      "name_en": "Cherry Blossom",
+      "scientific_name": "Prunus cerasoides",
+      "family": "Rosaceae",
+      "family_my": "နှင်းဆီမျိုးရင်း",
+      "zone_id": "cherry_zone",
+      "zone_name_my": "ချယ်ရီပန်းဇုန်",
+      "zone_name_en": "Cherry Blossom Zone",
+      "description_my": "ပန်းနုရောင် အပွင့်များ ဖူးပွင့်တတ်ပြီး ပြင်ဦးလွင်နှင့် ကန်တော်ကြီးဥယျာဉ်၏ အထင်ကရ ပန်းမျိုးစိတ် ဖြစ်သည်။",
+      "description_en": "Wild Himalayan cherry famous for its delicate pink blossoms in Pyin Oo Lwin and Kandawgyi Gardens.",
+      "medicinal_uses_my": "အခေါက်ကို ရိုးရာတိုင်းရင်းဆေးပညာတွင် အဖျားနှင့် အရေပြားရောဂါများအတွက် အသုံးပြုသည်။",
+      "medicinal_uses_en": "The bark is traditionally used in herbal remedies for fever and skin ailments.",
+      "ecological_uses_my": "ဆောင်းရာသီတွင် ဝတ်မှုန်ကူးပျားများနှင့် ငှက်များအတွက် အစာနှင့် ခိုနားရာ ပေးသည်။",
+      "ecological_uses_en": "Provides winter nectar and shelter for pollinating bees and birds.",
+      "image_url": null,
+      "model_url": "assets/models/cherry_01-1797266412.glb",
+      "model_size_mb": 3.2,
+      "hotspots": [
+        {
+          "hotspot_id": "blossom",
+          "title_my": "ပန်းပွင့်",
+          "title_en": "Blossom",
+          "description_my": "ပန်းနုရောင် ငါးချပ်ပွင့် ချယ်ရီပန်းများ။",
+          "description_en": "Delicate five-petaled pink cherry blossoms.",
+          "position_x": 0.5,
+          "position_y": 0.25,
+          "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
+          "order": 1
+        },
+        {
+          "hotspot_id": "bark",
+          "title_my": "အခေါက်",
+          "title_en": "Bark",
+          "description_my": "တောက်ပသော အညိုရောင် ပင်စည်အခေါက်။",
+          "description_en": "Smooth reddish-brown lenticellate bark.",
+          "position_x": 0.0,
+          "position_y": -0.05,
+          "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
+          "order": 2
+        }
+      ],
+      "id": "6b2012e097d6a0fb94f89b99",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T07:49:53.175000",
       "is_deleted": false
     },
     {
@@ -207,7 +319,7 @@
       "ecological_uses_en": "Supports garden aesthetics and biodiversity.",
       "image_url": null,
       "model_url": "assets/models/rose_02-1796962883.glb",
-      "model_size_mb": 1.77,
+      "model_size_mb": 0.08,
       "hotspots": [
         {
           "hotspot_id": "petal",
@@ -215,15 +327,18 @@
           "title_en": "Petal",
           "description_my": "အနီရောင်အစွန်းများရှိသော နူးညံ့သည့် ပန်းပွင့်ချပ်များ။",
           "description_en": "Velvety petals with crimson edges.",
-          "position_x": 0.48,
-          "position_y": 0.3,
+          "position_x": 0.0,
+          "position_y": 0.025,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea82",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-11T04:21:24.002000",
+      "id": "6b2012de97d6a0fb94f89b8e",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T07:42:56.182000",
       "is_deleted": false
     },
     {
@@ -256,6 +371,9 @@
           "position_x": 0.5,
           "position_y": 0.18,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         },
         {
@@ -267,12 +385,15 @@
           "position_x": 0.62,
           "position_y": 0.78,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 2
         }
       ],
-      "id": "6b12d23bdd5a103281d5ea7d",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012de97d6a0fb94f89b89",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -305,12 +426,15 @@
           "position_x": 0.6,
           "position_y": 0.74,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23ddd5a103281d5ea88",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b94",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -343,6 +467,9 @@
           "position_x": 0.64,
           "position_y": 0.46,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         },
         {
@@ -354,12 +481,15 @@
           "position_x": 0.45,
           "position_y": 0.22,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 2
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea85",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b91",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -380,7 +510,7 @@
       "ecological_uses_my": "အဖြူရောင်ပန်းများသည် ညဘက် ဝတ်မှုန်ကူးသူများကို ဆွဲဆောင်သည်။",
       "ecological_uses_en": "White blooms attract nocturnal pollinators.",
       "image_url": null,
-      "model_url": "assets/models/rose.glb",
+      "model_url": "assets/models/rose_02-1796962883.glb",
       "model_size_mb": 0.08,
       "hotspots": [
         {
@@ -392,12 +522,15 @@
           "position_x": 0.58,
           "position_y": 0.26,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea83",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b8f",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T05:46:11.082000",
       "is_deleted": false
     },
     {
@@ -430,12 +563,15 @@
           "position_x": 0.44,
           "position_y": 0.24,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23bdd5a103281d5ea7e",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012de97d6a0fb94f89b8a",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -468,12 +604,15 @@
           "position_x": 0.55,
           "position_y": 0.58,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23ddd5a103281d5ea8c",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012e097d6a0fb94f89b98",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -494,7 +633,7 @@
       "ecological_uses_my": "ပျားများနှင့် အခြားဝတ်မှုန်ကူးသူများအတွက် ပန်းဝတ်ရည် ပံ့ပိုးသည်။",
       "ecological_uses_en": "Provides nectar for bees and other pollinators.",
       "image_url": null,
-      "model_url": "assets/models/rose.glb",
+      "model_url": "assets/models/rose_02-1796962883.glb",
       "model_size_mb": 0.08,
       "hotspots": [
         {
@@ -506,6 +645,9 @@
           "position_x": 0.38,
           "position_y": 0.7,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         },
         {
@@ -517,12 +659,15 @@
           "position_x": 0.55,
           "position_y": 0.22,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 2
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea81",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012de97d6a0fb94f89b8d",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T05:46:11.082000",
       "is_deleted": false
     },
     {
@@ -543,7 +688,7 @@
       "ecological_uses_my": "အမြင့်ကြီးထွားသော ပင်ပုံစံဖြင့် ငှက်များအတွက် ခိုနားစရာ ဖြစ်သည်။",
       "ecological_uses_en": "Its tall habit offers shelter for small birds.",
       "image_url": null,
-      "model_url": "assets/models/rose.glb",
+      "model_url": "assets/models/rose_02-1796962883.glb",
       "model_size_mb": 0.08,
       "hotspots": [
         {
@@ -555,12 +700,15 @@
           "position_x": 0.45,
           "position_y": 0.62,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea84",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b90",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-15T05:46:11.082000",
       "is_deleted": false
     },
     {
@@ -593,6 +741,9 @@
           "position_x": 0.5,
           "position_y": 0.18,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         },
         {
@@ -604,12 +755,15 @@
           "position_x": 0.68,
           "position_y": 0.64,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 2
         }
       ],
-      "id": "6b12d23ddd5a103281d5ea89",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b95",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -642,12 +796,15 @@
           "position_x": 0.5,
           "position_y": 0.84,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea86",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b92",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -680,12 +837,15 @@
           "position_x": 0.66,
           "position_y": 0.62,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23cdd5a103281d5ea80",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012de97d6a0fb94f89b8c",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     },
     {
@@ -718,12 +878,15 @@
           "position_x": 0.52,
           "position_y": 0.78,
           "position_z": 0.0,
+          "normal_x": 0.0,
+          "normal_y": 1.0,
+          "normal_z": 0.0,
           "order": 1
         }
       ],
-      "id": "6b12d23ddd5a103281d5ea8b",
-      "created_at": "2026-12-04T14:46:18.672000",
-      "updated_at": "2026-12-04T14:46:18.672000",
+      "id": "6b2012df97d6a0fb94f89b97",
+      "created_at": "2026-12-14T16:01:33.179000",
+      "updated_at": "2026-12-14T16:01:33.179000",
       "is_deleted": false
     }
   ]

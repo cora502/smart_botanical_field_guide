@@ -23,7 +23,7 @@ class SeedIntegrityTests(unittest.TestCase):
     """Verify bundled seed zones, 16 species, and .glb size limits (NFR-01)."""
 
     def test_seed_counts_and_zone_references(self) -> None:
-        self.assertEqual(len(plant_controller.SEED_ZONES), 4)
+        self.assertEqual(len(plant_controller.SEED_ZONES), 5)
         self.assertGreaterEqual(len(plant_controller.SEED_PLANTS), 15)
         self.assertLessEqual(len(plant_controller.SEED_PLANTS), 20)
 
@@ -100,7 +100,7 @@ class AuthAndRoutesTests(unittest.IsolatedAsyncioTestCase):
         qr_resp = await qr_codes_gallery()
         self.assertTrue(Path(qr_resp.path).exists())
         self.assertTrue(QR_HTML_PATH.exists())
-        self.assertEqual(len(list(QR_DIR.glob("*.svg"))), 16)
+        self.assertEqual(len(list(QR_DIR.glob("*.svg"))), 17)
         mat = encode_qr("orchid_01")
         self.assertEqual(len(mat), 21)
         # Top-left finder pattern center (3,3) and dark module (13,8)
@@ -246,6 +246,99 @@ class AuthAndRoutesTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as size_ctx:
                 await plant_controller.upload_plant_model("orchid_01", big_file)
             self.assertEqual(size_ctx.exception.status_code, 413)
+
+
+class PlantIdentifyTests(unittest.IsolatedAsyncioTestCase):
+    """Verify ONNX few-shot plant identification and /api/v1/identify controller."""
+
+    async def test_identify_real_photo_and_threshold_fallback(self) -> None:
+        from app.services.plant_identifier import plant_identifier
+
+        if not plant_identifier.is_ready:
+            plant_identifier.load()
+
+        sample_photo = BASE_DIR / "plant_photos" / "orchid_03" / "orchid1.webp"
+        photo_bytes = sample_photo.read_bytes()
+
+        fake_plant = SimpleNamespace(
+            id="65f000000000000000000001",
+            plant_id="orchid_03",
+            qr_code="orchid_03",
+            name_my="ကတ္တလီယာသစ်ခွ",
+            name_en="Cattleya Orchid",
+            scientific_name="Cattleya labiata",
+            family="Orchidaceae",
+            family_my="သစ်ခွမျိုးရင်း",
+            zone_id="orchid",
+            zone_name_my="သစ်ခွဥယျာဉ်",
+            zone_name_en="Orchid Garden",
+            description_my="",
+            description_en="",
+            medicinal_uses_my="",
+            medicinal_uses_en="",
+            ecological_uses_my="",
+            ecological_uses_en="",
+            image_url=None,
+            model_url="/static/models/orchid_03-1796878935.glb",
+            model_size_mb=2.22,
+            hotspots=[],
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+            is_deleted=False,
+        )
+
+        upload = UploadFile(filename="orchid1.webp", file=io.BytesIO(photo_bytes))
+        with patch.object(
+            plant_controller,
+            "get_plant",
+            new=AsyncMock(return_value=fake_plant),
+        ) as mock_get:
+            res = await plant_controller.identify_plant_from_image(upload)
+
+        self.assertTrue(res.recognized)
+        self.assertGreaterEqual(res.confidence, 0.95)
+        self.assertIsNotNone(res.plant)
+        self.assertEqual(res.plant.plant_id, "orchid_03")
+        self.assertEqual(res.plant.model_url, "/static/models/orchid_03-1796878935.glb")
+        mock_get.assert_awaited_once_with("orchid_03")
+
+        # Below threshold (0.45) returns Plant not recognized
+        upload_low = UploadFile(filename="unknown.webp", file=io.BytesIO(photo_bytes))
+        with patch.object(
+            plant_identifier,
+            "identify_bytes",
+            return_value=(None, 0.40),
+        ):
+            low_res = await plant_controller.identify_plant_from_image(upload_low)
+
+        self.assertFalse(low_res.recognized)
+        self.assertEqual(low_res.message, "Plant not recognized")
+        self.assertIsNone(low_res.plant)
+        self.assertAlmostEqual(low_res.confidence, 0.40, places=4)
+
+        # Margin check: top-1 >= 0.45 but (top1 - top2) < 0.05 returns (None, top1)
+        import numpy as np
+        from app.services.plant_identifier import PlantIdentifier, l2_normalize
+
+        temp_identifier = PlantIdentifier()
+        temp_identifier._plant_ids = ["orchid_03", "rose_02"]
+        v1 = np.zeros(4, dtype=np.float32)
+        v1[0] = 1.0
+        v2 = l2_normalize(np.array([0.99, 0.14, 0.0, 0.0], dtype=np.float32))
+        temp_identifier._embeddings_matrix = np.vstack([v1, v2])
+        query = l2_normalize(np.array([0.60, 0.05, 0.798, 0.0], dtype=np.float32))
+        # top1 ~= 0.60, top2 ~= 0.60*0.99 + 0.05*0.14 = 0.601 -> margin < 0.05
+        matched_id, matched_score = temp_identifier._match_embedding(
+            query, threshold=0.45, margin=0.05
+        )
+        self.assertIsNone(matched_id)
+        self.assertGreaterEqual(matched_score, 0.45)
+
+        # Empty file rejected with 400
+        empty_upload = UploadFile(filename="empty.jpg", file=io.BytesIO(b""))
+        with self.assertRaises(HTTPException) as empty_ctx:
+            await plant_controller.identify_plant_from_image(empty_upload)
+        self.assertEqual(empty_ctx.exception.status_code, 400)
 
 
 if __name__ == "__main__":

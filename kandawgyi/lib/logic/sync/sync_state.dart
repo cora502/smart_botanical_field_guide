@@ -14,6 +14,7 @@ class SyncState {
     this.lastSync,
     this.errorMy,
     this.errorEn,
+    this.isOffline = false,
   });
 
   final SyncStatus status;
@@ -21,6 +22,7 @@ class SyncState {
   final DateTime? lastSync;
   final String? errorMy;
   final String? errorEn;
+  final bool isOffline;
 
   bool get isSyncing => status == SyncStatus.syncing;
   bool get isSuccess => status == SyncStatus.success;
@@ -33,6 +35,7 @@ class SyncState {
     DateTime? lastSync,
     String? errorMy,
     String? errorEn,
+    bool? isOffline,
     bool clearError = false,
   }) {
     return SyncState(
@@ -41,6 +44,7 @@ class SyncState {
       lastSync: lastSync ?? this.lastSync,
       errorMy: clearError ? null : (errorMy ?? this.errorMy),
       errorEn: clearError ? null : (errorEn ?? this.errorEn),
+      isOffline: isOffline ?? this.isOffline,
     );
   }
 }
