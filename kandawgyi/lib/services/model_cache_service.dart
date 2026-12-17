@@ -24,6 +24,7 @@ class ModelCacheService {
   final Dio _dio;
   final ConnectivityService _connectivity;
   final Map<String, bool> _assetAvailability = {};
+  Future<Set<String>>? _bundledAssetsFuture;
 
   /// မော်ဒယ် URL အလိုက် ဒေါင်းလုဒ် ထပ်ခါတလဲလဲ မလုပ်ရန်။
   final Map<String, Future<File?>> _pendingDownloads = {};
@@ -31,6 +32,20 @@ class ModelCacheService {
   /// Flutter Web တွင် Asset များကို `assets/assets/...` လမ်းကြောင်းဖြင့် Serve လုပ်သည်။
   String _assetSrc(String fileName) =>
       kIsWeb ? 'assets/assets/models/$fileName' : 'assets/models/$fileName';
+
+  /// Bundled Asset မဟုတ်ပါက Backend `/static/models/<filename>` URL ကို တည်ဆောက်သည်။
+  String _remoteModelUrl(String modelUrl, String fileName) {
+    final trimmed = modelUrl.trim();
+    if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('/')) {
+      return ApiConstants.resolveUrl(trimmed);
+    }
+    if (fileName.isNotEmpty) {
+      return '${ApiConstants.baseUrl}/static/models/$fileName';
+    }
+    return trimmed.isEmpty ? '' : ApiConstants.resolveUrl(trimmed);
+  }
 
   /// အပင်တစ်ခုအတွက် ModelViewer ဖွင့်နိုင်မည့် Source ကို ရှာပေးသည်။
   Future<String> resolve(PlantModel plant) async {
@@ -41,11 +56,11 @@ class ModelCacheService {
       return _assetSrc(fileName);
     }
 
-    // Flutter Web တွင် dart:io File cache မသုံးဘဲ Remote URL သို့မဟုတ် Bundled Asset သုံးသည်။
-    final modelUrl = plant.modelUrl.trim();
+    // Flutter Web တွင် dart:io File cache မသုံးဘဲ Remote Backend URL သို့မဟုတ် Bundled Asset သုံးသည်။
+    final remoteUrl = _remoteModelUrl(plant.modelUrl, fileName);
     if (kIsWeb) {
-      if (modelUrl.isNotEmpty && await _connectivity.isOnline()) {
-        return ApiConstants.resolveUrl(modelUrl);
+      if (remoteUrl.isNotEmpty && await _connectivity.isOnline()) {
+        return remoteUrl;
       }
       return _offlineFallback(fileName, plant.zoneId);
     }
@@ -57,8 +72,8 @@ class ModelCacheService {
     }
 
     // ၃။ အွန်လိုင်းဖြစ်ပါက Server မှ ဒေါင်းလုဒ်လုပ်ပြီး Cache လုပ်သည်။
-    if (modelUrl.isNotEmpty && await _connectivity.isOnline()) {
-      final downloaded = await _downloadModel(modelUrl, fileName);
+    if (remoteUrl.isNotEmpty && await _connectivity.isOnline()) {
+      final downloaded = await _downloadModel(remoteUrl, fileName);
       if (downloaded != null) return downloaded.uri.toString();
     }
 
@@ -178,13 +193,34 @@ class ModelCacheService {
     return _assetSrc('sample_plant.glb');
   }
 
-  /// Asset ဖိုင်ရှိ/မရှိ တစ်ကြိမ်သာ စစ်ဆေးပြီး မှတ်ထားသည်။
+  Future<Set<String>> _loadBundledAssets() {
+    return _bundledAssetsFuture ??= () async {
+      try {
+        final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+        return manifest.listAssets().toSet();
+      } catch (_) {
+        return <String>{};
+      }
+    }();
+  }
+
+  /// AssetManifest မှတစ်ဆင့် Bundled Asset ရှိ/မရှိ စစ်ဆေးသည် (Web 404 fetch မဖြစ်စေရန်)။
   Future<bool> _assetExists(String fileName) async {
     if (fileName.isEmpty) return false;
     final cached = _assetAvailability[fileName];
     if (cached != null) return cached;
+
+    final assetKey = 'assets/models/$fileName';
+    final bundled = await _loadBundledAssets();
+    if (bundled.isNotEmpty) {
+      final exists = bundled.contains(assetKey);
+      _assetAvailability[fileName] = exists;
+      return exists;
+    }
+
+    // Fallback for test environments where AssetManifest may not be populated.
     try {
-      await rootBundle.load('assets/models/$fileName');
+      await rootBundle.load(assetKey);
       _assetAvailability[fileName] = true;
       return true;
     } catch (_) {

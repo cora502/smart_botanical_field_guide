@@ -5,11 +5,12 @@ CORS နှင့် Static File (3D Model) ဝန်ဆောင်မှုမ
 """
 
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import BASE_DIR, settings
@@ -33,6 +34,7 @@ logger = logging.getLogger(__name__)
 STATIC_DIR = BASE_DIR / "static"
 MODEL_DIR = STATIC_DIR / "models"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
+mimetypes.add_type("model/gltf-binary", ".glb")
 
 
 @asynccontextmanager
@@ -88,7 +90,18 @@ class CORSStaticFiles(StaticFiles):
     """Static ဖိုင်များအတွက် Access-Control-Allow-Origin: * Header ထည့်ပေးသော StaticFiles။"""
 
     async def get_response(self, path: str, scope):
+        if scope.get("method") == "OPTIONS":
+            return Response(
+                status_code=204,
+                headers={
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+                    "Access-Control-Allow-Headers": "*",
+                },
+            )
         response = await super().get_response(path, scope)
+        if path.lower().endswith(".glb") and response.status_code == 200:
+            response.headers["Content-Type"] = "model/gltf-binary"
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers.setdefault("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
         response.headers.setdefault("Access-Control-Allow-Headers", "*")
