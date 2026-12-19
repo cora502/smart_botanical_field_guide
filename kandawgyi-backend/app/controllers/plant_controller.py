@@ -8,14 +8,15 @@ Delta Sync တွက်ချက်ခြင်းနှင့် `.glb` မေ�
 import json
 import logging
 import re
-import shutil
 from pathlib import Path
 
 import aiofiles
 from fastapi import HTTPException, UploadFile, status
+from motor.motor_asyncio import AsyncIOMotorGridFSBucket
 from pymongo.errors import DuplicateKeyError
 
 from app.config import BASE_DIR, settings
+from app.config.database import get_database
 from app.models.plant_model import Hotspot, Plant, Zone, utcnow
 from app.schemas.plant_schema import (
     ChatResponse,
@@ -35,10 +36,21 @@ from app.services.plant_identifier import plant_identifier
 
 logger = logging.getLogger(__name__)
 
-# 3D မော်ဒယ်ဖိုင်များ သိမ်းဆည်းမည့် folder။
+SEED_DATA_PATH = BASE_DIR.parent / "kandawgyi" / "assets" / "data" / "seed_data.json"
 MODEL_DIR = BASE_DIR / "static" / "models"
 FLUTTER_MODEL_DIR = BASE_DIR.parent / "kandawgyi" / "assets" / "models"
-SEED_DATA_PATH = BASE_DIR.parent / "kandawgyi" / "assets" / "data" / "seed_data.json"
+LOCAL_MODEL_DIRS = (MODEL_DIR, FLUTTER_MODEL_DIR)
+SHARED_DEFAULT_MODELS = frozenset(
+    {"orchid.glb", "medicinal.glb", "waterlily.glb", "sample_plant.glb"}
+)
+ZONE_DEFAULT_MODELS = {
+    "orchid": "orchid.glb",
+    "rose": "rose_02-1796962883.glb",
+    "medicinal": "medicinal.glb",
+    "water": "waterlily.glb",
+    "cherry_zone": "cherry_01-1797266412.glb",
+}
+DEFAULT_MODEL_FILENAME = "sample_plant.glb"
 ALLOWED_MODEL_EXTENSIONS = {".glb"}
 ALLOWED_MODEL_CONTENT_TYPES = {
     "model/gltf-binary",
@@ -103,25 +115,37 @@ async def _get_plant_or_404(plant_id: str, include_deleted: bool = False) -> Pla
 async def _export_seed_data_json() -> None:
     """Server ဒေတာ ပြောင်းလဲတိုင်း Flutter Offline Seed JSON ဖိုင်ကိုပါ အလိုအလျောက် Update လုပ်သည်။"""
     if not SEED_DATA_PATH.parent.exists():
-        logger.debug("Seed JSON folder မတွေ့ပါ (%s); export ကို ကျော်သွားသည်။", SEED_DATA_PATH.parent)
+        logger.debug(
+            "Seed JSON folder မတွေ့ပါ (%s); export ကို ကျော်သွားသည်။",
+            SEED_DATA_PATH.parent,
+        )
         return
 
     try:
         counts = await _zone_plant_counts()
         zones = await Zone.find_all().sort(+Zone.order).to_list()
-        plants = await Plant.find(Plant.is_deleted == False).sort(+Plant.name_en).to_list()
+        plants = (
+            await Plant.find(Plant.is_deleted == False)
+            .sort(+Plant.name_en)
+            .to_list()
+        )
 
+        assets_models_dir = SEED_DATA_PATH.parent.parent / "models"
         plants_data = []
         for plant in plants:
             item = _plant_response(plant).model_dump(mode="json")
             model_url = item.get("model_url") or ""
             if model_url.startswith("/static/models/"):
-                item["model_url"] = f"assets/models/{Path(model_url).name}"
+                model_name = Path(model_url).name
+                if (assets_models_dir / model_name).is_file():
+                    item["model_url"] = f"assets/models/{model_name}"
             plants_data.append(item)
 
         payload = {
             "zones": [
-                _zone_response(zone, counts.get(zone.zone_id, 0)).model_dump(mode="json")
+                _zone_response(zone, counts.get(zone.zone_id, 0)).model_dump(
+                    mode="json"
+                )
                 for zone in zones
             ],
             "plants": plants_data,
@@ -172,7 +196,7 @@ async def list_plants(
         conditions["zone_id"] = zone_id
 
     if family:
-        # မျိုးရင်းအမည်ကို စာလုံးအကြီ်းအသေးမခွဲဘဲ တိတိကျကျ စစ်သည်။
+        # မျိုးရင်းအမည်ကို စာလုံးအကြီးအသေးမခွဲဘဲ တိတိကျကျ စစ်သည်။
         conditions["family"] = {
             "$regex": f"^{re.escape(family.strip())}$",
             "$options": "i",
@@ -224,9 +248,11 @@ async def get_plant_by_qr(qr_code: str) -> PlantResponse:
 async def get_plants_by_zone(zone_id: str) -> list[PlantResponse]:
     """ဇုန်တစ်ခုအတွင်းရှိ အပင်အားလုံးကို ပြန်ပေးသည် (FR-05)။"""
     await _get_zone_or_404(zone_id)
-    plants = await Plant.find(
-        {"zone_id": zone_id, "is_deleted": False}
-    ).sort(+Plant.name_en).to_list()
+    plants = (
+        await Plant.find({"zone_id": zone_id, "is_deleted": False})
+        .sort(+Plant.name_en)
+        .to_list()
+    )
     return [_plant_response(plant) for plant in plants]
 
 
@@ -280,7 +306,6 @@ async def update_zone(zone_id: str, payload: ZoneUpdate) -> ZoneResponse:
             plant.zone_name_en = updated.name_en
             plant.updated_at = utcnow()
             await plant.save()
-    await _export_seed_data_json()
 
     counts = await _zone_plant_counts()
     await _export_seed_data_json()
@@ -399,9 +424,7 @@ async def sync_data(payload: SyncRequest) -> SyncResponse:
     changed_plants = (
         await Plant.find(plant_conditions).sort(+Plant.updated_at).to_list()
     )
-    changed_zones = (
-        await Zone.find(zone_conditions).sort(+Zone.order).to_list()
-    )
+    changed_zones = await Zone.find(zone_conditions).sort(+Zone.order).to_list()
 
     deleted_plant_ids = [
         plant.plant_id for plant in changed_plants if plant.is_deleted
@@ -415,7 +438,9 @@ async def sync_data(payload: SyncRequest) -> SyncResponse:
         deleted_plant_ids = [plant.plant_id for plant in deleted_docs]
 
     counts = await _zone_plant_counts()
-    zones = [_zone_response(zone, counts.get(zone.zone_id, 0)) for zone in changed_zones]
+    zones = [
+        _zone_response(zone, counts.get(zone.zone_id, 0)) for zone in changed_zones
+    ]
 
     return SyncResponse(
         server_time=server_time,
@@ -432,8 +457,57 @@ async def sync_data(payload: SyncRequest) -> SyncResponse:
 # ---------------------------------------------------------------------------
 
 
+async def _gridfs_file_exists(filename: str) -> bool:
+    """GridFS တွင် အမည်တူဖိုင် ရှိမရှိ စစ်ဆေးသည်။"""
+    bucket = AsyncIOMotorGridFSBucket(get_database())
+    async for _ in bucket.find({"filename": filename}).limit(1):
+        return True
+    return False
+
+
+async def _sync_local_models_to_gridfs() -> None:
+    """Local `.glb` ဖိုင်အားလုံးကို GridFS သို့ တစ်ကြိမ်သာ အပ်လုဒ်တင်သည်။"""
+    bucket = AsyncIOMotorGridFSBucket(get_database())
+    seen: set[str] = set()
+    uploaded = 0
+
+    for model_dir in LOCAL_MODEL_DIRS:
+        if not model_dir.is_dir():
+            continue
+        for model_file in sorted(model_dir.glob("*.glb")):
+            if model_file.name in seen:
+                continue
+            seen.add(model_file.name)
+            if await _gridfs_file_exists(model_file.name):
+                continue
+            try:
+                async with aiofiles.open(model_file, "rb") as f:
+                    data = await f.read()
+                await bucket.upload_from_stream(
+                    model_file.name,
+                    data,
+                    metadata={"contentType": "model/gltf-binary"},
+                )
+                uploaded += 1
+            except Exception:
+                logger.exception(
+                    "GridFS သို့ 3D မော်ဒယ် %s အပ်လုဒ်တင်ခြင်း မအောင်မြင်ပါ။",
+                    model_file,
+                )
+
+    if uploaded:
+        logger.info("Synced %d local 3D model(s) to GridFS.", uploaded)
+
+
+async def _delete_gridfs_files(filename: str) -> None:
+    """GridFS မှ အမည်တူဖိုင်အားလုံးကို ဖျက်သည်။"""
+    bucket = AsyncIOMotorGridFSBucket(get_database())
+    async for grid_file in bucket.find({"filename": filename}):
+        await bucket.delete(grid_file._id)
+
+
 async def upload_plant_model(plant_id: str, file: UploadFile) -> tuple[str, float]:
-    """`.glb` ဖိုင်ကို အပ်လုဒ်တင်ပြီး အပင်နှင့် ချိတ်ဆက်သည်။
+    """`.glb` ဖိုင်ကို GridFS သို့ အပ်လုဒ်တင်ပြီး အပင်နှင့် ချိတ်ဆက်သည်။
 
     ဖိုင်အရွယ်အစားကို `MAX_MODEL_SIZE_MB` (မူလ 5 MB) ဖြင့် ကန့်သတ်သည်။
     """
@@ -451,64 +525,69 @@ async def upload_plant_model(plant_id: str, file: UploadFile) -> tuple[str, floa
         logger.warning("မမျှော်လင့်သော Content-Type: %s", file.content_type)
 
     max_bytes = settings.max_model_size_mb * 1024 * 1024
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-
     safe_plant_id = re.sub(r"[^a-zA-Z0-9_-]", "_", plant.plant_id)
     filename = f"{safe_plant_id}-{int(utcnow().timestamp())}.glb"
-    destination = MODEL_DIR / filename
 
-    written = 0
+    chunks = bytearray()
     try:
-        async with aiofiles.open(destination, "wb") as output:
-            while chunk := await file.read(1024 * 1024):
-                written += len(chunk)
-                if written > max_bytes:
-                    raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        detail=(
-                            f"3D မော်ဒယ်ဖိုင်သည် {settings.max_model_size_mb} MB "
-                            "ထက် မကြီးရပါ။"
-                        ),
-                    )
-                await output.write(chunk)
-    except HTTPException:
-        destination.unlink(missing_ok=True)
-        raise
-    except Exception:
-        destination.unlink(missing_ok=True)
-        logger.exception("3D မော်ဒယ် သိမ်းဆည်းမှု မအောင်မြင်ပါ။")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="3D မော်ဒယ်ဖိုင်ကို သိမ်းဆည်းမရပါ။",
-        )
+        while chunk := await file.read(1024 * 1024):
+            if len(chunks) + len(chunk) > max_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=(
+                        f"3D မော်ဒယ်ဖိုင်သည် {settings.max_model_size_mb} MB "
+                        "ထက် မကြီးရပါ။"
+                    ),
+                )
+            chunks.extend(chunk)
     finally:
         await file.close()
 
-    if written == 0:
-        destination.unlink(missing_ok=True)
+    if not chunks:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="အပ်လုဒ်လုပ်ထားသော ဖိုင်သည် ဗလာ ဖြစ်နေသည်။",
         )
 
-    size_mb = round(written / (1024 * 1024), 2)
+    try:
+        bucket = AsyncIOMotorGridFSBucket(get_database())
+        await bucket.upload_from_stream(
+            filename,
+            bytes(chunks),
+            metadata={"contentType": "model/gltf-binary"},
+        )
+    except Exception as exc:
+        logger.exception("3D မော်ဒယ် သိမ်းဆည်းမှု မအောင်မြင်ပါ။")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="3D မော်ဒယ်ဖိုင်ကို သိမ်းဆည်းမရပါ။",
+        ) from exc
+
+    size_mb = round(len(chunks) / (1024 * 1024), 2)
     model_url = f"/static/models/{filename}"
 
-    # ယခင်ကို ရည်ညွှန်းထားသော ဖိုင်ရှိပါက ဖျက်သည်။
     old_url = plant.model_url or ""
-    if old_url.startswith("/static/models/"):
-        old_file = MODEL_DIR / Path(old_url).name
-        if old_file.exists() and old_file != destination:
-            old_file.unlink(missing_ok=True)
-
     plant.model_url = model_url
     plant.model_size_mb = size_mb
     plant.updated_at = utcnow()
     await plant.save()
 
-    if FLUTTER_MODEL_DIR.parent.exists():
-        FLUTTER_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(destination, FLUTTER_MODEL_DIR / filename)
+    # မျှဝေသုံး သို့မဟုတ် အခြားအပင်များ ရည်ညွှန်းနေဆဲ မော်ဒယ်များကို မဖျက်ပါ။
+    if old_url.startswith("/static/models/"):
+        old_filename = Path(old_url).name
+        in_use = await Plant.find_one(
+            {
+                "plant_id": {"$ne": plant.plant_id},
+                "is_deleted": False,
+                "model_url": old_url,
+            }
+        )
+        if (
+            old_filename != filename
+            and old_filename not in SHARED_DEFAULT_MODELS
+            and in_use is None
+        ):
+            await _delete_gridfs_files(old_filename)
 
     await _export_seed_data_json()
 
@@ -516,7 +595,7 @@ async def upload_plant_model(plant_id: str, file: UploadFile) -> tuple[str, floa
 
 
 # ---------------------------------------------------------------------------
-# နမူနာဒေတာ (Seed) — ဥယျာဉ်ဇုန် ၄ ခုနှင့် အပင် ၁၆ မျိုး
+# နမူနာဒေတာ (Seed) — ဥယျာဉ်ဇုန် ၅ ခုနှင့် အပင် ၁၇ မျိုး
 # ---------------------------------------------------------------------------
 
 SEED_ZONES: list[dict] = [
@@ -1217,6 +1296,8 @@ SEED_PLANTS: list[dict] = [
 
 async def seed_database() -> None:
     """Seed missing zones and plants into MongoDB without overwriting existing records."""
+    await _sync_local_models_to_gridfs()
+
     now = utcnow()
     added_zones = 0
     added_plants = 0
@@ -1248,8 +1329,16 @@ async def seed_database() -> None:
             added_plants += 1
         elif existing_plant.model_url.startswith("/static/models/"):
             model_file = BASE_DIR / existing_plant.model_url.lstrip("/")
-            if not model_file.exists():
-                existing_plant.model_url = plant_data["model_url"]
+            if not model_file.exists() and not await _gridfs_file_exists(model_file.name):
+                candidate = plant_data["model_url"]
+                if not await _gridfs_file_exists(Path(candidate).name):
+                    zone_model = ZONE_DEFAULT_MODELS.get(
+                        existing_plant.zone_id, DEFAULT_MODEL_FILENAME
+                    )
+                    if not await _gridfs_file_exists(zone_model):
+                        continue
+                    candidate = f"/static/models/{zone_model}"
+                existing_plant.model_url = candidate
                 existing_plant.updated_at = now
                 await existing_plant.save()
 

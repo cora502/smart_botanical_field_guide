@@ -212,6 +212,14 @@ class ModelCacheService {
 
     final assetKey = 'assets/models/$fileName';
     final bundled = await _loadBundledAssets();
+
+    // Web တွင် AssetManifest ကိုသာ အားထားပြီး `assets/assets/...` 404 မဖြစ်စေရ။
+    if (kIsWeb) {
+      final exists = bundled.contains(assetKey);
+      _assetAvailability[fileName] = exists;
+      return exists;
+    }
+
     if (bundled.isNotEmpty) {
       final exists = bundled.contains(assetKey);
       _assetAvailability[fileName] = exists;

@@ -4,14 +4,18 @@ Server စတင်ချိန်တွင် MongoDB နှင့် ချိ
 CORS နှင့် Static File (3D Model) ဝန်ဆောင်မှုများကို ပြင်ဆင်ပေးသည်။
 """
 
+import io
 import logging
 import mimetypes
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+from gridfs.errors import NoFile
+from motor.motor_asyncio import AsyncIOMotorGridFSBucket
 
 from app.config import BASE_DIR, settings
 from app.config.database import (
@@ -80,6 +84,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=(
+        r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+        r"|https://[a-z0-9-]+\.vercel\.app"
+    ),
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -107,6 +115,37 @@ class CORSStaticFiles(StaticFiles):
         response.headers.setdefault("Access-Control-Allow-Headers", "*")
         return response
 
+
+@app.get("/static/models/{filename}", include_in_schema=False)
+async def get_model_file(filename: str) -> Response:
+    """MongoDB GridFS မှ `.glb` ဖိုင်ကို ဝန်ဆောင်မှုပေးသည်။ မတွေ့ပါက local static သို့ ပြန်စစ်သည်။"""
+    headers = {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=31536000",
+    }
+    safe_name = Path(filename).name
+
+    try:
+        bucket = AsyncIOMotorGridFSBucket(get_database())
+        buf = io.BytesIO()
+        await bucket.download_to_stream_by_name(safe_name, buf)
+        return Response(
+            content=buf.getvalue(),
+            media_type="model/gltf-binary",
+            headers=headers,
+        )
+    except NoFile:
+        pass
+
+    local_file = MODEL_DIR / safe_name
+    if local_file.is_file():
+        return FileResponse(
+            local_file,
+            media_type="model/gltf-binary",
+            headers=headers,
+        )
+
+    raise HTTPException(status_code=404, detail="Model not found")
 
 app.mount("/static", CORSStaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -138,6 +177,7 @@ async def qr_codes_gallery() -> FileResponse:
     return FileResponse(STATIC_DIR / "qr_codes.html")
 
 
+@app.get("/health", response_model=HealthResponse, include_in_schema=False)
 @app.get(
     f"{settings.api_prefix}/health",
     response_model=HealthResponse,

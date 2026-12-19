@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Backend REST API လိပ်စာများနှင့် Timeout သတ်မှတ်ချက်များ။
 ///
 /// မူလတန်ဖိုးသည် Render Production Server ဖြစ်ပြီး Local ဖြင့် စမ်းသပ်ရန် —
@@ -10,6 +12,7 @@ class ApiConstants {
   /// `--dart-define=API_BASE_URL=...` ဖြင့် ပြောင်းနိုင်သည်။
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
+    if (kDebugMode && kIsWeb) return 'http://127.0.0.1:8000';
     return 'https://smart-botanical-field-guide.onrender.com';
   }
 
@@ -21,8 +24,8 @@ class ApiConstants {
   static const String chat = '$apiPrefix/chat';
   static const String health = '$apiPrefix/health';
 
-  static const Duration connectTimeout = Duration(seconds: 12);
-  static const Duration receiveTimeout = Duration(seconds: 20);
+  static const Duration connectTimeout = Duration(seconds: 45);
+  static const Duration receiveTimeout = Duration(seconds: 60);
 
   /// Backend မှ ပြန်ပေးသော Relative URL (ဥပမာ `/static/models/a.glb`) သို့မဟုတ်
   /// Localhost URL များကို Render Backend URL အဖြစ် ပြောင်းသည်။
