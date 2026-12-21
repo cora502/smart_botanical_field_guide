@@ -41,6 +41,7 @@ class _QrScannerViewState extends State<_QrScannerView>
   final ImagePicker _imagePicker = ImagePicker();
   bool _handlingResult = false;
   bool _analyzingImage = false;
+  bool _hasCameraError = false;
 
   @override
   void initState() {
@@ -55,7 +56,7 @@ class _QrScannerViewState extends State<_QrScannerView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.hasCameraPermission) return;
+    if (_hasCameraError || !_controller.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
         unawaited(_startCamera());
@@ -78,8 +79,21 @@ class _QrScannerViewState extends State<_QrScannerView>
     try {
       await _controller.start();
     } catch (_) {
-      // ကင်မရာ မရနိုင်ပါက UI က Manual Entry ကို အသုံးပြုနိုင်သည်။
+      if (mounted && !_hasCameraError) {
+        setState(() => _hasCameraError = true);
+      }
     }
+  }
+
+  Future<void> _resumeCameraIfAllowed() async {
+    if (_hasCameraError) return;
+    await _startCamera();
+  }
+
+  Future<void> _retryCamera() async {
+    if (!mounted) return;
+    setState(() => _hasCameraError = false);
+    await _startCamera();
   }
 
   Future<void> _stopCamera() async {
@@ -91,7 +105,9 @@ class _QrScannerViewState extends State<_QrScannerView>
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_handlingResult) return;
+    if (_handlingResult || _hasCameraError) {
+      return;
+    }
     final cubit = context.read<QrScannerCubit>();
     if (cubit.state.isBusy || cubit.state.isFound) return;
 
@@ -120,8 +136,10 @@ class _QrScannerViewState extends State<_QrScannerView>
       if (!context.mounted) return;
       context.read<QrScannerCubit>().reset();
       _handlingResult = false;
-      await Future<void>.delayed(const Duration(milliseconds: 700));
-      await _startCamera();
+      if (!_hasCameraError) {
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        await _startCamera();
+      }
       return;
     }
 
@@ -162,8 +180,16 @@ class _QrScannerViewState extends State<_QrScannerView>
       if (!context.mounted) return;
       context.read<QrScannerCubit>().reset();
       _handlingResult = false;
-      await _startCamera();
+      await _resumeCameraIfAllowed();
     }
+  }
+
+  void _openAiIdentify() {
+    startAiPlantIdentify(
+      context,
+      beforePick: _stopCamera,
+      onResume: _resumeCameraIfAllowed,
+    );
   }
 
   Future<void> _manualEntry() async {
@@ -286,7 +312,7 @@ class _QrScannerViewState extends State<_QrScannerView>
             ),
           ),
         );
-      await _startCamera();
+      await _resumeCameraIfAllowed();
     } catch (_) {
       if (!mounted) return;
       setState(() => _analyzingImage = false);
@@ -302,7 +328,7 @@ class _QrScannerViewState extends State<_QrScannerView>
             ),
           ),
         );
-      await _startCamera();
+      await _resumeCameraIfAllowed();
     }
   }
 
@@ -325,147 +351,175 @@ class _QrScannerViewState extends State<_QrScannerView>
               onDetect: _onDetect,
               fit: BoxFit.cover,
               errorBuilder: (context, error) {
-                return _CameraError(
-                  onManualEntry: _manualEntry,
-                  onPickPhoto: _pickQrPhoto,
-                );
+                if (!_hasCameraError) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && !_hasCameraError) {
+                      setState(() => _hasCameraError = true);
+                    }
+                  });
+                }
+                return const ColoredBox(color: Color(0xFF122015));
               },
             ),
-            const IgnorePointer(
-              child: CustomPaint(painter: _ScannerOverlayPainter()),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                    child: Row(
-                      children: [
-                        _CircleButton(
-                          icon: Icons.arrow_back_rounded,
-                          onTap: () => Navigator.of(context).pop(),
-                        ),
-                        const Spacer(),
-                        _CircleButton(
-                          icon: Icons.photo_library_outlined,
-                          onTap: _pickQrPhoto,
-                        ),
-                        const SizedBox(width: 8),
-                        _CircleButton(
-                          icon: Icons.flashlight_on_outlined,
-                          onTap: () async {
-                            try {
-                              await _controller.toggleTorch();
-                              setState(() {});
-                            } catch (_) {
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    context.tr(
-                                      'ဤစက်ပစ္စည်းတွင် မီးမလင်းနိုင်ပါ။',
-                                      'Flashlight is not available on this device.',
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.62),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.qr_code_scanner_rounded,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                        const SizedBox(height: 9),
-                        Text(
-                          strings.scanInstruction,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          strings.invalidQrDesc,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: Colors.white70),
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
+            if (_hasCameraError)
+              ColoredBox(
+                color: const Color(0xFF122015),
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                        child: Row(
                           children: [
-                            FilledButton.icon(
-                              onPressed: () => startAiPlantIdentify(
-                                context,
-                                beforePick: _stopCamera,
-                                onResume: _startCamera,
-                              ),
-                              icon: const Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 17,
-                              ),
-                              label: const Text('Identify Plant (AI)'),
-                            ),
-                            FilledButton.icon(
-                              onPressed: _pickQrPhoto,
-                              icon: const Icon(
-                                Icons.photo_library_outlined,
-                                size: 17,
-                              ),
-                              label: Text(
-                                context.tr(
-                                  'QR ဓာတ်ပုံထည့်ရန်',
-                                  'Upload QR photo',
-                                ),
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _manualEntry,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.4),
-                                ),
-                              ),
-                              icon: const Icon(Icons.keyboard_rounded, size: 17),
-                              label: Text(
-                                context.tr(
-                                  'ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ရန်',
-                                  'Enter code manually',
-                                ),
-                              ),
+                            _CircleButton(
+                              icon: Icons.arrow_back_rounded,
+                              onTap: () => Navigator.of(context).pop(),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                      Expanded(
+                        child: _CameraError(
+                          onAiIdentify: _openAiIdentify,
+                          onPickPhoto: _pickQrPhoto,
+                          onManualEntry: _manualEntry,
+                          onRetry: _retryCamera,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              )
+            else ...[
+              const IgnorePointer(
+                child: CustomPaint(painter: _ScannerOverlayPainter()),
               ),
-            ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                      child: Row(
+                        children: [
+                          _CircleButton(
+                            icon: Icons.arrow_back_rounded,
+                            onTap: () => Navigator.of(context).pop(),
+                          ),
+                          const Spacer(),
+                          _CircleButton(
+                            icon: Icons.photo_library_outlined,
+                            onTap: _pickQrPhoto,
+                          ),
+                          const SizedBox(width: 8),
+                          _CircleButton(
+                            icon: Icons.flashlight_on_outlined,
+                            onTap: () async {
+                              try {
+                                await _controller.toggleTorch();
+                                if (!mounted) return;
+                                setState(() {});
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      context.tr(
+                                        'ဤစက်ပစ္စည်းတွင် မီးမလင်းနိုင်ပါ။',
+                                        'Flashlight is not available on this device.',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.62),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                          const SizedBox(height: 9),
+                          Text(
+                            strings.scanInstruction,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: _openAiIdentify,
+                                icon: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text('Identify Plant (AI)'),
+                              ),
+                              FilledButton.icon(
+                                onPressed: _pickQrPhoto,
+                                icon: const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  context.tr(
+                                    'QR ဓာတ်ပုံထည့်ရန်',
+                                    'Upload QR photo',
+                                  ),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _manualEntry,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  side: BorderSide(
+                                    color: Colors.white.withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.keyboard_rounded,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  context.tr(
+                                    'ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ရန်',
+                                    'Enter code manually',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             BlocBuilder<QrScannerCubit, QrScannerState>(
               builder: (context, state) {
                 if (!state.isBusy && !_analyzingImage) {
@@ -538,12 +592,16 @@ class _CircleButton extends StatelessWidget {
 
 class _CameraError extends StatelessWidget {
   const _CameraError({
-    required this.onManualEntry,
+    required this.onAiIdentify,
     required this.onPickPhoto,
+    required this.onManualEntry,
+    required this.onRetry,
   });
 
-  final VoidCallback onManualEntry;
+  final VoidCallback onAiIdentify;
   final VoidCallback onPickPhoto;
+  final VoidCallback onManualEntry;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -551,53 +609,80 @@ class _CameraError extends StatelessWidget {
       color: const Color(0xFF122015),
       padding: const EdgeInsets.all(28),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.no_photography_outlined,
-              color: Colors.white70,
-              size: 54,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              context.strings.cameraPermission,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: Colors.white),
-            ),
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: onPickPhoto,
-                  icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: Text(
-                    context.tr('QR ဓာတ်ပုံထည့်ရန်', 'Upload QR photo'),
-                  ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.no_photography_outlined,
+                color: Colors.white70,
+                size: 56,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                context.strings.cameraPermission,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.tr(
+                  'Telegram / Messenger ကဲ့သို့ In-App Browser ဖြင့် ဖွင့်ထားပါက Safari သို့မဟုတ် Chrome အစစ်တွင် ပြန်ဖွင့်ပါ။',
+                  'If opened in an in-app browser (e.g. Telegram/Messenger), please open in Safari or Chrome.',
                 ),
-                OutlinedButton.icon(
-                  onPressed: onManualEntry,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.4),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Colors.white70),
+              ),
+              const SizedBox(height: 22),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: onAiIdentify,
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                    label: const Text('Identify Plant (AI)'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: onPickPhoto,
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(
+                      context.tr('QR ဓာတ်ပုံထည့်ရန်', 'Upload QR photo'),
                     ),
                   ),
-                  icon: const Icon(Icons.keyboard_rounded, size: 18),
-                  label: Text(
-                    context.tr(
-                      'ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ရန်',
-                      'Enter code manually',
+                  OutlinedButton.icon(
+                    onPressed: onManualEntry,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    icon: const Icon(Icons.keyboard_rounded, size: 18),
+                    label: Text(
+                      context.tr(
+                        'ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ရန်',
+                        'Enter code manually',
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: onRetry,
+                style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(context.tr('ကင်မရာ ပြန်စမ်းရန်', 'Retry camera')),
+              ),
+            ],
+          ),
         ),
       ),
     );

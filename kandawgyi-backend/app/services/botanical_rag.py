@@ -26,6 +26,8 @@ GENERATION_MODEL = "gemini-3.5-flash-lite"
 RAG_CACHE_PATH = BASE_DIR / "ai_assets" / "rag_embeddings.json"
 SEED_DATA_PATH = BASE_DIR.parent / "kandawgyi" / "assets" / "data" / "seed_data.json"
 TOP_K = 3
+SIMILARITY_THRESHOLD = 0.45
+GEMINI_TIMEOUT_MS = 25_000
 
 SYSTEM_INSTRUCTION = """You are the official AI Botanical Tour Guide for National Kandawgyi Gardens (Pyin Oo Lwin, Myanmar).
 
@@ -420,7 +422,10 @@ class BotanicalRagService:
                 detail="GEMINI_API_KEY is not configured in .env.",
             )
         if self._client is None:
-            self._client = genai.Client(api_key=api_key)
+            self._client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+            )
         return self._client
 
     def _load_cache(self) -> None:
@@ -689,6 +694,30 @@ class BotanicalRagService:
             plants,
             [s.plant_id for s in sources],
         )
+
+        max_score = float(scores[ranked_indices[0]]) if len(ranked_indices) > 0 else 0.0
+        if (
+            not is_catalog
+            and not is_nav
+            and matched_zone is None
+            and max_score < SIMILARITY_THRESHOLD
+        ):
+            logger.info(
+                "Skipping Gemini generation: top similarity %.4f < %.2f",
+                max_score,
+                SIMILARITY_THRESHOLD,
+            )
+            fallback_answer = (
+                "တောင်းပန်ပါတယ်၊ ဤမေးခွန်းသည် ကန်တော်ကြီးဥယျာဉ် အပင်များနှင့် ဆက်စပ်မှု မရှိပါ။ "
+                "ဥယျာဉ်အတွင်းရှိ အပင်များ၊ ဆေးဖက်ဝင်အသုံးပြုမှုများနှင့် ဇုန်လမ်းညွှန်များကို မေးမြန်းနိုင်ပါသည်။"
+                if _contains_burmese(question)
+                else "Sorry, that question appears to be outside the Kandawgyi Botanical Garden database. "
+                "Please ask about plants, medicinal uses, or zone directions in the garden."
+            )
+            return ChatResponse(
+                answer=fallback_answer,
+                sources=[],
+            )
 
         zone_summary = "\n".join(
             f"- {z.get('name_en', '')} ({z.get('name_my', '')}): {z.get('description_en', '')} | "

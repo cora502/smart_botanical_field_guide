@@ -125,7 +125,7 @@ class PlantApiService {
       final response = await _dio.post<Map<String, dynamic>>(
         ApiConstants.chat,
         data: {'question': question.trim()},
-        options: Options(receiveTimeout: const Duration(seconds: 35)),
+        options: Options(receiveTimeout: ApiConstants.receiveTimeout),
       );
       return ChatResponseModel.fromJson(response.data ?? const {});
     });

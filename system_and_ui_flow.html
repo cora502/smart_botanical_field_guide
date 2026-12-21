@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kandawgyi Botanical Field Guide — Animated System, UI &amp; Backend Flow</title>
+  <title>Kandawgyi Botanical Field Guide — Architecture, UI, Backend Flow &amp; Viva Q&amp;A</title>
   <style>
     :root {
       --primary: #1b5e20;
@@ -13,8 +13,9 @@
       --blue: #0277bd;
       --purple: #6a1b9a;
       --brown: #6d4c41;
+      --orange: #ef6c00;
       --danger: #c62828;
-      --bg: #f4f7f5;
+      --bg: #f3f6f4;
       --surface: #ffffff;
       --muted: #e8f0e5;
       --border: #dce5d8;
@@ -26,69 +27,96 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Segoe UI", "Noto Sans Myanmar", "Myanmar Text", system-ui, -apple-system, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
     }
 
     header {
       background: linear-gradient(135deg, #14401a, #2e7d32);
       color: #fff;
-      padding: 16px 26px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       position: sticky;
       top: 0;
       z-index: 30;
-      box-shadow: 0 4px 18px rgba(20, 64, 26, 0.16);
+      box-shadow: 0 4px 16px rgba(20, 64, 26, 0.18);
     }
 
-    header h1 { margin: 0; font-size: 1.18rem; font-weight: 800; }
-    header p { margin: 3px 0 0; font-size: 0.82rem; opacity: 0.88; }
+    header h1 { margin: 0; font-size: 1.06rem; font-weight: 800; }
+    header p { margin: 2px 0 0; font-size: 0.77rem; opacity: 0.92; }
 
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
 
     .btn {
       border: 0;
-      border-radius: 9px;
-      padding: 7px 13px;
+      border-radius: 8px;
+      padding: 6px 11px;
       font: inherit;
-      font-size: 0.82rem;
+      font-size: 0.77rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.14s ease, background 0.14s ease;
+      transition: transform 0.12s ease, background 0.12s ease;
     }
 
     .btn:hover { transform: translateY(-1px); }
     .tab-btn { background: rgba(255, 255, 255, 0.16); color: #fff; }
     .tab-btn.active { background: #fff; color: var(--primary); }
-    .anim-btn { background: rgba(255, 255, 255, 0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .ctrl-btn { background: rgba(255, 255, 255, 0.18); color: #fff; border: 1px solid rgba(255, 255, 255, 0.34); }
+    .ctrl-btn.on { background: #e8f5e9; color: var(--primary-dark); border-color: #fff; }
     .print-btn { background: var(--accent); color: #1f2a1e; }
 
     main {
-      max-width: 1280px;
-      margin: 20px auto 48px;
-      padding: 0 18px;
+      max-width: 1320px;
+      margin: 14px auto 40px;
+      padding: 0 14px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 18px;
+    }
+
+    .shortcut-hint {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.77rem;
+      color: var(--subtext);
+      padding: 6px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #334155;
     }
 
     .diagram-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 20px 22px;
-      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+      border-radius: 18px;
+      padding: 14px 18px 16px;
+      box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
     }
 
     .diagram-card.hidden { display: none; }
@@ -98,57 +126,102 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-      padding-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 9px;
       border-bottom: 1px solid var(--border);
     }
 
     .card-header h2 {
       margin: 0;
-      font-size: 1.08rem;
+      font-size: 1.02rem;
       color: var(--primary);
+    }
+
+    .card-meta {
       display: flex;
       align-items: center;
       gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--subtext);
     }
 
-    .step-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .step-pill {
+    .nav-mini {
       border: 1px solid var(--border);
       background: #f8fafc;
-      color: var(--subtext);
-      border-radius: 999px;
-      padding: 5px 11px;
+      color: var(--text);
+      border-radius: 7px;
+      padding: 3px 9px;
       font: inherit;
       font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.25s ease;
     }
 
-    .step-pill.active {
+    .nav-mini:hover { background: var(--muted); color: var(--primary); }
+
+    .step-bar, .qa-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .step-pill, .qa-pill {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--subtext);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill:hover, .qa-pill:hover { border-color: var(--secondary); color: var(--primary); }
+
+    .step-pill.active, .qa-pill.active {
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
-      box-shadow: 0 3px 10px rgba(27, 94, 32, 0.25);
+      box-shadow: 0 3px 9px rgba(27, 94, 32, 0.24);
     }
 
     .step-desc {
-      margin-left: auto;
-      font-size: 0.82rem;
+      flex: 1 1 100%;
+      font-size: 0.8rem;
       font-weight: 600;
-      color: var(--primary);
+      color: var(--primary-dark);
       background: var(--muted);
-      padding: 5px 12px;
-      border-radius: 10px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.74rem;
+      color: var(--subtext);
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border: 1px solid #e6ece8;
+      border-radius: 9px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
     }
 
     .svg-wrap {
@@ -156,31 +229,33 @@
       overflow-x: auto;
       background: #fafcfb;
       border: 1px solid #e6ece8;
-      border-radius: 14px;
-      padding: 8px;
+      border-radius: 13px;
+      padding: 6px;
     }
 
     svg {
       width: 100%;
-      min-width: 920px;
+      min-width: 960px;
       height: auto;
       display: block;
     }
 
-    /* Sequential spotlight states (like reference video) */
     .d-node {
-      opacity: 0.30;
-      transition: opacity 0.4s ease, filter 0.4s ease;
+      opacity: 0.28;
+      cursor: pointer;
+      transition: opacity 0.35s ease, filter 0.35s ease;
     }
 
     .d-node.is-active {
       opacity: 1;
-      filter: drop-shadow(0 6px 14px rgba(2, 119, 189, 0.16));
+      filter: drop-shadow(0 5px 12px rgba(2, 119, 189, 0.14));
     }
 
+    .d-node:hover { opacity: 0.92; }
+
     .d-edge {
-      opacity: 0.16;
-      transition: opacity 0.35s ease, stroke-width 0.35s ease;
+      opacity: 0.15;
+      transition: opacity 0.3s ease;
     }
 
     .d-edge.is-active {
@@ -191,221 +266,396 @@
 
     .d-packet {
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
 
-    .d-packet.is-active {
-      opacity: 1;
+    .d-packet.is-active { opacity: 1; }
+
+    /* Q&A / Viva Notes */
+    .qa-reminders {
+      background: #fff8e1;
+      border: 1px solid #f7d98b;
+      border-left: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+
+    .qa-reminders strong.title {
+      display: block;
+      color: #8d5b00;
+      margin-bottom: 4px;
+      font-size: 0.87rem;
+    }
+
+    .qa-reminders ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 12px;
+    }
+
+    .qa-item {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      background: #fafcfb;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      line-height: 1.62;
+    }
+
+    .qa-item.qa-hidden { display: none; }
+
+    .qa-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qa-badge {
+      font-size: 0.69rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge-rag { background: #f3e5f5; color: #6a1b9a; }
+    .badge-ai { background: #e1f5fe; color: #01579b; }
+    .badge-scale { background: #e8f5e9; color: #1b5e20; }
+    .badge-sec { background: #ffebee; color: #b71c1c; }
+
+    .qa-q {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .qa-a {
+      margin: 0;
+      font-size: 0.835rem;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #e6ece8;
+      border-left: 3px solid var(--secondary);
+      border-radius: 8px;
+      padding: 8px 11px;
+    }
+
+    .qa-note {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--subtext);
+    }
+
+    .qa-code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.76rem;
+      background: #eef2f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    @media (max-width: 720px) {
+      .qa-grid { grid-template-columns: 1fr; }
     }
 
     @keyframes dashFlow {
       to { stroke-dashoffset: -28; }
     }
 
-    body.paused .d-edge.is-active {
+    body.flow-frozen .d-edge.is-active {
       animation-play-state: paused !important;
     }
 
     @media print {
       body { background: #fff; }
-      header { position: static; background: #1b5e20 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .toolbar, .step-bar { display: none; }
-      .diagram-card { break-inside: avoid; box-shadow: none; }
+      header {
+        position: static;
+        background: #1b5e20 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .toolbar, .shortcut-hint, .card-meta .nav-mini, .step-pill, .qa-filter-bar { display: none !important; }
+      .step-desc { flex: none; margin-bottom: 6px; }
+      .diagram-card { break-inside: avoid; box-shadow: none; page-break-after: always; }
+      .diagram-card:last-child { page-break-after: auto; }
+      .diagram-card[data-tab="qa"] { break-inside: auto; }
       .diagram-card.hidden { display: block; }
-      .d-node, .d-edge { opacity: 1 !important; }
-      .d-packet { display: none; }
+      .qa-grid { grid-template-columns: 1fr 1fr; }
+      .qa-item, .qa-item.qa-hidden { display: flex !important; break-inside: avoid; }
+      .d-node, .d-edge { opacity: 1 !important; stroke-dasharray: none !important; animation: none !important; }
+      .d-packet { display: none !important; }
+      svg { min-width: 0; }
     }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Kandawgyi Botanical Field Guide — Architecture, UI &amp; Backend Flow</h1>
-      <p>Sequential Spotlight Animation • Flutter (BLoC / Offline-First) + FastAPI + MongoDB</p>
+      <h1>Kandawgyi Botanical Field Guide — Architecture, Flows &amp; Viva Q&amp;A</h1>
+      <p>5 Zones &bull; 17 Plants (incl. Cherry Zone) &bull; Vercel PWA + Render FastAPI + MongoDB Atlas/GridFS + ONNX &amp; Gemini API (RAG)</p>
     </div>
     <div class="toolbar">
-      <button class="btn tab-btn active" onclick="showTab('all', this)">All Diagrams</button>
-      <button class="btn tab-btn" onclick="showTab('architecture', this)">System Architecture</button>
-      <button class="btn tab-btn" onclick="showTab('ui', this)">UI Flow</button>
-      <button class="btn tab-btn" onclick="showTab('backend', this)">Backend Flow</button>
-      <button class="btn anim-btn" id="animToggle" onclick="toggleAnimation()">Pause</button>
-      <button class="btn print-btn" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn tab-btn active" data-tab-btn="all" onclick="showTab('all', this)">All Diagrams</button>
+      <button class="btn tab-btn" data-tab-btn="architecture" onclick="showTab('architecture', this)">Architecture</button>
+      <button class="btn tab-btn" data-tab-btn="ui" onclick="showTab('ui', this)">UI Flow</button>
+      <button class="btn tab-btn" data-tab-btn="backend" onclick="showTab('backend', this)">Backend Flow</button>
+      <button class="btn tab-btn" data-tab-btn="qa" onclick="showTab('qa', this)">Q&amp;A / Viva Notes</button>
+      <button class="btn ctrl-btn" id="autoToggle" onclick="toggleAutoPlay()">Auto-Step: Off</button>
+      <button class="btn ctrl-btn" id="flowToggle" onclick="toggleFlow()">Freeze Flow</button>
+      <button class="btn print-btn" onclick="window.print()">Print / PDF</button>
     </div>
   </header>
 
   <main>
+    <div class="shortcut-hint">
+      <span><strong>Presentation Controls:</strong> <span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span> Step &bull; <span class="kbd">Space</span> Auto-Step &bull; <span class="kbd">0</span>–<span class="kbd">4</span> Switch Tab &bull; <span class="kbd">F11</span> Fullscreen</span>
+      <span>Tip: Click any diagram box to jump to its flow step. Press <span class="kbd">4</span> for Viva Q&amp;A notes.</span>
+    </div>
+
     <!-- =================================================================== -->
     <!-- 1. SYSTEM ARCHITECTURE DIAGRAM                                      -->
     <!-- =================================================================== -->
     <section class="diagram-card" data-tab="architecture">
       <div class="card-header">
-        <h2>1. System Architecture Diagram</h2>
+        <h2>1. System Architecture Diagram (Cloud, Offline PWA &amp; Hybrid AI)</h2>
+        <div class="card-meta">
+          <span id="arch-counter">Step 1 / 7</span>
+          <button class="nav-mini" onclick="stepDelta('arch', -1)" aria-label="Previous step">&larr; Prev</button>
+          <button class="nav-mini" onclick="stepDelta('arch', 1)" aria-label="Next step">Next &rarr;</button>
+        </div>
       </div>
       <div class="step-bar" id="arch-steps">
-        <button class="step-pill active" onclick="setStep('arch', 0)">1. Cold Start &amp; Seed</button>
+        <button class="step-pill active" onclick="setStep('arch', 0)">1. Cold Start &amp; PWA</button>
         <button class="step-pill" onclick="setStep('arch', 1)">2. QR Scan &amp; Photo</button>
-        <button class="step-pill" onclick="setStep('arch', 2)">3. 3D .glb Viewer</button>
-        <button class="step-pill" onclick="setStep('arch', 3)">4. Delta Sync</button>
-        <button class="step-pill" onclick="setStep('arch', 4)">5. Admin Upload</button>
-        <button class="step-pill" onclick="setStep('arch', 5)">6. Printable QR</button>
-        <span class="step-desc" id="arch-desc"></span>
+        <button class="step-pill" onclick="setStep('arch', 2)">3. AI Identify (ONNX)</button>
+        <button class="step-pill" onclick="setStep('arch', 3)">4. RAG Chatbot (LLM)</button>
+        <button class="step-pill" onclick="setStep('arch', 4)">5. 3D .glb Viewer</button>
+        <button class="step-pill" onclick="setStep('arch', 5)">6. Delta Sync &amp; GridFS</button>
+        <button class="step-pill" onclick="setStep('arch', 6)">7. Admin &amp; 17 QRs</button>
+        <div class="step-desc" id="arch-desc"></div>
       </div>
       <div class="svg-wrap">
-        <svg id="svg-arch" viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg">
+        <svg id="svg-arch" viewBox="0 0 1240 676" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#2e7d32"/></marker>
             <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#0277bd"/></marker>
             <marker id="aP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#6a1b9a"/></marker>
             <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#ef6c00"/></marker>
+            <marker id="aBr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#6d4c41"/></marker>
           </defs>
 
           <!-- Zone Frames -->
-          <rect x="200" y="16" width="468" height="528" rx="16" fill="#f5faf4" stroke="#cde0c8" stroke-width="1.5"/>
-          <text x="218" y="40" font-size="12" font-weight="800" fill="#1b5e20">FLUTTER CLIENT (kandawgyi/lib/ — Offline-First)</text>
+          <rect x="196" y="16" width="456" height="580" rx="16" fill="#f5faf4" stroke="#cde0c8" stroke-width="1.5"/>
+          <text x="212" y="38" font-size="11.5" font-weight="800" fill="#1b5e20">VERCEL (HTTPS) — FLUTTER CLIENT (kandawgyi/lib/)</text>
 
-          <rect x="706" y="16" width="438" height="528" rx="16" fill="#f5faff" stroke="#c3dced" stroke-width="1.5"/>
-          <text x="724" y="40" font-size="12" font-weight="800" fill="#0277bd">PYTHON FASTAPI + MONGODB (kandawgyi-backend/)</text>
+          <rect x="688" y="16" width="324" height="580" rx="16" fill="#f4f9fd" stroke="#c0dbed" stroke-width="1.5"/>
+          <text x="704" y="38" font-size="11.5" font-weight="800" fill="#0277bd">RENDER — FASTAPI (kandawgyi-backend/)</text>
 
-          <!-- NODES -->
-          <g class="d-node" data-steps="0,1,2,3">
-            <rect x="20" y="76" width="150" height="92" rx="12" fill="#fff" stroke="#1b5e20" stroke-width="2"/>
-            <text x="95" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">Garden Visitor</text>
-            <text x="95" y="128" text-anchor="middle" font-size="11" fill="#64748b">Android 10+ / Web</text>
-            <text x="95" y="148" text-anchor="middle" font-size="10" fill="#2e7d32">Flutter • Offline-First</text>
+          <rect x="1042" y="16" width="182" height="580" rx="16" fill="#faf6ff" stroke="#dcc8ec" stroke-width="1.5"/>
+          <text x="1056" y="38" font-size="11.2" font-weight="800" fill="#6a1b9a">CLOUD DATA &amp; AI</text>
+
+          <!-- Actors -->
+          <g class="d-node" data-steps="0,1,2,3,4,5">
+            <rect x="18" y="72" width="150" height="106" rx="12" fill="#fff" stroke="#1b5e20" stroke-width="2"/>
+            <text x="93" y="101" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">Garden Visitor</text>
+            <text x="93" y="121" text-anchor="middle" font-size="10.4" fill="#64748b">Android / iOS Safari</text>
+            <text x="93" y="138" text-anchor="middle" font-size="10.4" fill="#64748b">Flutter Web PWA</text>
+            <text x="93" y="159" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2e7d32">Offline-First + Camera</text>
           </g>
 
-          <g class="d-node" data-steps="4,5">
-            <rect x="20" y="388" width="150" height="92" rx="12" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
-            <text x="95" y="420" text-anchor="middle" font-size="13" font-weight="800" fill="#6a1b9a">Botanist / Admin</text>
-            <text x="95" y="440" text-anchor="middle" font-size="11" fill="#64748b">Web Browser</text>
-            <text x="95" y="460" text-anchor="middle" font-size="10" fill="#6a1b9a">X-API-Key Auth</text>
+          <g class="d-node" data-steps="6">
+            <rect x="18" y="430" width="150" height="96" rx="12" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="93" y="460" text-anchor="middle" font-size="13" font-weight="800" fill="#6a1b9a">Botanist / Admin</text>
+            <text x="93" y="480" text-anchor="middle" font-size="10.5" fill="#64748b">Web Browser</text>
+            <text x="93" y="500" text-anchor="middle" font-size="10" font-weight="700" fill="#6a1b9a">X-API-Key Auth</text>
           </g>
 
-          <g class="d-node" data-steps="0,1,2">
-            <rect x="224" y="64" width="420" height="66" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
-            <text x="434" y="90" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">UI Screens (ui/screens &amp; ui/widgets)</text>
-            <text x="434" y="110" text-anchor="middle" font-size="11" fill="#64748b">Home • QrScanner • PlantDetail (ModelViewerCard) • Search • ZoneMap</text>
+          <!-- Flutter Client Nodes -->
+          <g class="d-node" data-steps="0,1,2,3,4,5">
+            <rect x="218" y="56" width="412" height="70" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
+            <text x="424" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">UI Screens (ui/screens &amp; ui/widgets)</text>
+            <text x="424" y="103" text-anchor="middle" font-size="10.1" fill="#64748b">Home &bull; QrScanner &bull; Identify &bull; Chat &bull; Search &bull; ZoneMap &bull; PlantDetail (3D)</text>
           </g>
 
-          <g class="d-node" data-steps="1,3">
-            <rect x="224" y="164" width="420" height="62" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
-            <text x="434" y="190" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">BLoC / Cubit (logic/)</text>
-            <text x="434" y="210" text-anchor="middle" font-size="11" fill="#64748b">PlantBloc • QrScannerCubit • SyncCubit • LocaleCubit</text>
+          <g class="d-node" data-steps="0,1,2,3,4,5">
+            <rect x="218" y="156" width="412" height="64" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
+            <text x="424" y="182" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">BLoC / Cubit (logic/)</text>
+            <text x="424" y="202" text-anchor="middle" font-size="10.5" fill="#64748b">PlantBloc &bull; QrScannerCubit &bull; SyncCubit &bull; LocaleCubit</text>
           </g>
 
-          <g class="d-node" data-steps="0,1,2,3">
-            <rect x="224" y="260" width="420" height="60" rx="12" fill="#fff" stroke="#1b5e20" stroke-width="2"/>
-            <text x="434" y="286" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">PlantRepository (repositories/)</text>
-            <text x="434" y="305" text-anchor="middle" font-size="11" fill="#64748b">Offline-First Lookup • QR Normalization • Delta Sync</text>
+          <g class="d-node" data-steps="0,1,2,3,4,5">
+            <rect x="218" y="250" width="412" height="62" rx="12" fill="#fff" stroke="#1b5e20" stroke-width="2"/>
+            <text x="424" y="275" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">PlantRepository (repositories/)</text>
+            <text x="424" y="295" text-anchor="middle" font-size="10.3" fill="#64748b">Offline-First Lookup &bull; QR Norm &bull; Delta Sync &bull; AI API Calls</text>
           </g>
 
-          <g class="d-node" data-steps="0,1,3">
-            <rect x="224" y="354" width="198" height="86" rx="12" fill="#fff" stroke="#6d4c41" stroke-width="2"/>
-            <text x="323" y="382" text-anchor="middle" font-size="12" font-weight="800" fill="#6d4c41">LocalCache + SeedLoader</text>
-            <text x="323" y="402" text-anchor="middle" font-size="11" fill="#1e293b">SharedPreferences</text>
-            <text x="323" y="422" text-anchor="middle" font-size="10" fill="#64748b">4 Zones • 16 Plants</text>
+          <g class="d-node" data-steps="0,1,4,5">
+            <rect x="218" y="344" width="196" height="92" rx="12" fill="#fff" stroke="#6d4c41" stroke-width="2"/>
+            <text x="316" y="370" text-anchor="middle" font-size="12" font-weight="800" fill="#6d4c41">LocalCache + SeedLoader</text>
+            <text x="316" y="391" text-anchor="middle" font-size="10.6" fill="#1e293b">SharedPreferences</text>
+            <text x="316" y="411" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b5e20">5 Zones &bull; 17 Plants</text>
+            <text x="316" y="426" text-anchor="middle" font-size="9.4" fill="#64748b">(incl. cherry_zone / cherry_01)</text>
           </g>
 
-          <g class="d-node" data-steps="2,3">
-            <rect x="446" y="354" width="198" height="86" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
-            <text x="545" y="382" text-anchor="middle" font-size="12" font-weight="800" fill="#0277bd">Services Layer</text>
-            <text x="545" y="402" text-anchor="middle" font-size="11" fill="#1e293b">DioClient • ModelCacheService</text>
-            <text x="545" y="422" text-anchor="middle" font-size="10" fill="#64748b">ConnectivityService</text>
+          <g class="d-node" data-steps="2,3,4,5">
+            <rect x="434" y="344" width="196" height="92" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
+            <text x="532" y="370" text-anchor="middle" font-size="12" font-weight="800" fill="#0277bd">Services Layer</text>
+            <text x="532" y="391" text-anchor="middle" font-size="10.2" fill="#1e293b">DioClient &bull; ModelCacheService</text>
+            <text x="532" y="409" text-anchor="middle" font-size="10.1" fill="#64748b">ConnectivityService</text>
+            <text x="532" y="426" text-anchor="middle" font-size="9.7" fill="#0277bd">ApiConstants.baseUrl</text>
           </g>
 
-          <g class="d-node" data-steps="0,2">
-            <rect x="224" y="468" width="420" height="58" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
-            <text x="434" y="492" text-anchor="middle" font-size="12" font-weight="800" fill="#8d5b00">Bundled Assets (assets/data/seed_data.json &amp; assets/models/*.glb)</text>
-            <text x="434" y="510" text-anchor="middle" font-size="10" fill="#64748b">orchid.glb • rose.glb • medicinal.glb • waterlily.glb • sample_plant.glb</text>
+          <g class="d-node" data-steps="0,4">
+            <rect x="218" y="468" width="412" height="104" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
+            <text x="424" y="492" text-anchor="middle" font-size="12" font-weight="800" fill="#8d5b00">Bundled Assets &amp; Offline PWA Cache</text>
+            <text x="424" y="512" text-anchor="middle" font-size="9.8" fill="#1e293b">sw.js &bull; Local CanvasKit (--no-web-resources-cdn) &bull; model-viewer.min.js</text>
+            <text x="424" y="531" text-anchor="middle" font-size="10.1" fill="#64748b">seed_data.json (5 Zones, 17 Plants) &bull; assets/models/*.glb</text>
+            <text x="424" y="550" text-anchor="middle" font-size="9.6" fill="#8d5b00">orchid &bull; rose &bull; waterlily &bull; medicinal &bull; cherry &bull; sample_plant</text>
           </g>
 
-          <!-- Backend Nodes -->
-          <g class="d-node" data-steps="3,4,5">
-            <rect x="730" y="64" width="390" height="66" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
-            <text x="925" y="90" text-anchor="middle" font-size="13" font-weight="800" fill="#0277bd">FastAPI Gateway (app/main.py &amp; plant_routes.py)</text>
-            <text x="925" y="110" text-anchor="middle" font-size="11" fill="#64748b">/api/v1/plants • /sync • /zones • X-API-Key Guard</text>
+          <!-- Render Backend Nodes -->
+          <g class="d-node" data-steps="2,3,5,6">
+            <rect x="710" y="56" width="280" height="70" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
+            <text x="850" y="81" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0277bd">FastAPI Gateway (app/main.py)</text>
+            <text x="850" y="100" text-anchor="middle" font-size="9.9" fill="#64748b">/plants &bull; /zones &bull; /sync &bull; /identify &bull; /chat</text>
+            <text x="850" y="116" text-anchor="middle" font-size="9.4" fill="#c62828">X-API-Key Guard &bull; Env: GEMINI_API_KEY</text>
           </g>
 
-          <g class="d-node" data-steps="3,4">
-            <rect x="730" y="164" width="390" height="66" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
-            <text x="925" y="190" text-anchor="middle" font-size="13" font-weight="800" fill="#0277bd">Controller &amp; Schemas (plant_controller.py)</text>
-            <text x="925" y="210" text-anchor="middle" font-size="11" fill="#64748b">Delta Sync • CRUD • Pydantic Validation • .glb &le; 5 MB Check</text>
+          <g class="d-node" data-steps="2,3,5,6">
+            <rect x="710" y="156" width="280" height="88" rx="12" fill="#fff" stroke="#0277bd" stroke-width="2"/>
+            <text x="850" y="179" text-anchor="middle" font-size="12.1" font-weight="800" fill="#0277bd">Controllers &amp; AI Services</text>
+            <text x="850" y="198" text-anchor="middle" font-size="9.7" fill="#1e293b">plant_controller.py (CRUD, Sync, .glb &le; 5 MB)</text>
+            <text x="850" y="215" text-anchor="middle" font-size="9.5" fill="#2e7d32">ONNX Identify (No LLM): plant_embedder.onnx</text>
+            <text x="850" y="232" text-anchor="middle" font-size="9.5" fill="#6a1b9a">RAG: Embeddings (Retrieve) + Threshold + Prompt</text>
           </g>
 
-          <g class="d-node" data-steps="3,4">
-            <rect x="730" y="266" width="186" height="92" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
-            <text x="823" y="294" text-anchor="middle" font-size="12" font-weight="800" fill="#1b5e20">MongoDB</text>
-            <text x="823" y="314" text-anchor="middle" font-size="11" fill="#1e293b">Motor + Beanie ODM</text>
-            <text x="823" y="334" text-anchor="middle" font-size="10" fill="#64748b">plants &amp; zones</text>
+          <g class="d-node" data-steps="4,5,6">
+            <rect x="710" y="274" width="280" height="86" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
+            <text x="850" y="299" text-anchor="middle" font-size="12.1" font-weight="800" fill="#8d5b00">Static &amp; GridFS Model Proxy</text>
+            <text x="850" y="319" text-anchor="middle" font-size="10.3" fill="#1e293b">/static/models/*.glb (GridFS Serve)</text>
+            <text x="850" y="337" text-anchor="middle" font-size="10" fill="#64748b">/static/qr_codes/*.svg &bull; CORS Enabled</text>
           </g>
 
-          <g class="d-node" data-steps="4,5">
-            <rect x="934" y="266" width="186" height="92" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
-            <text x="1027" y="294" text-anchor="middle" font-size="12" font-weight="800" fill="#8d5b00">Static Storage</text>
-            <text x="1027" y="314" text-anchor="middle" font-size="11" fill="#1e293b">static/models/*.glb</text>
-            <text x="1027" y="334" text-anchor="middle" font-size="10" fill="#64748b">static/qr_codes/*.svg</text>
+          <g class="d-node" data-steps="6">
+            <rect x="710" y="392" width="280" height="88" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="850" y="418" text-anchor="middle" font-size="12.1" font-weight="800" fill="#6a1b9a">Admin Web Portal (/admin)</text>
+            <text x="850" y="438" text-anchor="middle" font-size="10" fill="#1e293b">admin.html &bull; CRUD + Visual Hotspot Editor</text>
+            <text x="850" y="456" text-anchor="middle" font-size="9.9" fill="#64748b">.glb Upload &bull; QR Preview / PNG Download</text>
           </g>
 
-          <g class="d-node" data-steps="4">
-            <rect x="730" y="396" width="186" height="96" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
-            <text x="823" y="426" text-anchor="middle" font-size="12" font-weight="800" fill="#6a1b9a">Admin Web Portal</text>
-            <text x="823" y="446" text-anchor="middle" font-size="11" fill="#1e293b">/admin (admin.html)</text>
-            <text x="823" y="466" text-anchor="middle" font-size="10" fill="#64748b">CRUD + .glb Upload</text>
+          <g class="d-node" data-steps="6">
+            <rect x="710" y="500" width="280" height="72" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="850" y="528" text-anchor="middle" font-size="12.1" font-weight="800" fill="#6a1b9a">QR Labels Page (/qr-codes)</text>
+            <text x="850" y="548" text-anchor="middle" font-size="10.4" fill="#1e293b">17 Printable SVG QR Labels</text>
           </g>
 
-          <g class="d-node" data-steps="5">
-            <rect x="934" y="396" width="186" height="96" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
-            <text x="1027" y="426" text-anchor="middle" font-size="12" font-weight="800" fill="#6a1b9a">QR Labels Page</text>
-            <text x="1027" y="446" text-anchor="middle" font-size="11" fill="#1e293b">/qr-codes</text>
-            <text x="1027" y="466" text-anchor="middle" font-size="10" fill="#64748b">16 Printable SVGs</text>
+          <!-- Cloud Data & AI Nodes -->
+          <g class="d-node" data-steps="2,3,5,6">
+            <rect x="1058" y="72" width="150" height="148" rx="12" fill="#fff" stroke="#2e7d32" stroke-width="2.2"/>
+            <text x="1133" y="99" text-anchor="middle" font-size="12.3" font-weight="800" fill="#1b5e20">MongoDB Atlas</text>
+            <text x="1133" y="118" text-anchor="middle" font-size="9.6" fill="#64748b">kandawgyi_botanical</text>
+            <text x="1133" y="138" text-anchor="middle" font-size="10" fill="#1e293b">Motor + Beanie ODM</text>
+            <text x="1133" y="160" text-anchor="middle" font-size="10.3" font-weight="700" fill="#2e7d32">plants (17)</text>
+            <text x="1133" y="177" text-anchor="middle" font-size="10.3" font-weight="700" fill="#2e7d32">zones (5)</text>
+            <text x="1133" y="196" text-anchor="middle" font-size="9.1" fill="#64748b">hotspots &bull; updated_at</text>
+            <text x="1133" y="210" text-anchor="middle" font-size="8.8" fill="#64748b">Scale: Atlas Vector Search</text>
+          </g>
+
+          <g class="d-node" data-steps="4,5,6">
+            <rect x="1058" y="250" width="150" height="110" rx="12" fill="#fff8e1" stroke="#ef6c00" stroke-width="2"/>
+            <text x="1133" y="278" text-anchor="middle" font-size="12" font-weight="800" fill="#e65100">MongoDB GridFS</text>
+            <text x="1133" y="299" text-anchor="middle" font-size="9.9" fill="#1e293b">Persistent .glb Store</text>
+            <text x="1133" y="317" text-anchor="middle" font-size="9.5" fill="#64748b">Survives Render</text>
+            <text x="1133" y="333" text-anchor="middle" font-size="9.5" fill="#64748b">Free-Tier Resets</text>
+          </g>
+
+          <g class="d-node" data-steps="3">
+            <rect x="1058" y="406" width="150" height="122" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="1133" y="434" text-anchor="middle" font-size="12.2" font-weight="800" fill="#6a1b9a">Gemini API</text>
+            <text x="1133" y="454" text-anchor="middle" font-size="9.8" font-weight="700" fill="#6a1b9a">External Cloud LLM</text>
+            <text x="1133" y="473" text-anchor="middle" font-size="9.4" fill="#1e293b">MY / EN Generation</text>
+            <text x="1133" y="491" text-anchor="middle" font-size="9.1" fill="#64748b">(No Local LLM Hosted)</text>
+            <text x="1133" y="510" text-anchor="middle" font-size="8.9" fill="#c62828">Online Only &bull; Quota</text>
           </g>
 
           <!-- EDGES + ANIMATED PACKETS -->
-          <path id="ae1" class="d-edge" data-steps="0,1,2" d="M 170 112 L 224 100" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
-          <circle class="d-packet" data-steps="0,1,2" r="4.5" fill="#2e7d32"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#ae1"/></animateMotion></circle>
+          <path id="ae1" class="d-edge" data-steps="0,1,2,3,4,5" d="M 168 106 L 218 92" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
+          <circle class="d-packet" data-steps="0,1,2,3,4,5" r="4.2" fill="#2e7d32"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#ae1"/></animateMotion></circle>
 
-          <path id="ae2" class="d-edge" data-steps="1" d="M 434 130 L 434 164" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
-          <circle class="d-packet" data-steps="1" r="4.5" fill="#2e7d32"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae2"/></animateMotion></circle>
+          <path id="ae2" class="d-edge" data-steps="0,1,2,3,4,5" d="M 424 126 L 424 156" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
+          <circle class="d-packet" data-steps="0,1,2,3,4,5" r="4.2" fill="#2e7d32"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#ae2"/></animateMotion></circle>
 
-          <path id="ae3" class="d-edge" data-steps="1,3" d="M 434 226 L 434 260" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
-          <circle class="d-packet" data-steps="1,3" r="4.5" fill="#2e7d32"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae3"/></animateMotion></circle>
+          <path id="ae3" class="d-edge" data-steps="0,1,2,3,4,5" d="M 424 220 L 424 250" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
+          <circle class="d-packet" data-steps="0,1,2,3,4,5" r="4.2" fill="#2e7d32"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#ae3"/></animateMotion></circle>
 
-          <path id="ae4" class="d-edge" data-steps="0,1,3" d="M 348 320 L 323 354" fill="none" stroke="#6d4c41" stroke-width="2.4" marker-end="url(#aG)"/>
-          <circle class="d-packet" data-steps="0,1,3" r="4.5" fill="#6d4c41"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae4"/></animateMotion></circle>
+          <path id="ae4" class="d-edge" data-steps="0,1,4,5" d="M 332 312 L 316 344" fill="none" stroke="#6d4c41" stroke-width="2.4" marker-end="url(#aBr)"/>
+          <circle class="d-packet" data-steps="0,1,4,5" r="4.2" fill="#6d4c41"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae4"/></animateMotion></circle>
 
-          <path id="ae5" class="d-edge" data-steps="0,2" d="M 323 468 L 323 440" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
-          <circle class="d-packet" data-steps="0,2" r="4.5" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae5"/></animateMotion></circle>
+          <path id="ae5" class="d-edge" data-steps="0" d="M 316 468 L 316 436" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="0" r="4.2" fill="#ef6c00"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae5"/></animateMotion></circle>
 
-          <path id="ae6" class="d-edge" data-steps="2,3" d="M 520 320 L 545 354" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#aB)"/>
-          <circle class="d-packet" data-steps="2,3" r="4.5" fill="#0277bd"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae6"/></animateMotion></circle>
+          <path id="ae6" class="d-edge" data-steps="2,3,4,5" d="M 516 312 L 532 344" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#aB)"/>
+          <circle class="d-packet" data-steps="2,3,4,5" r="4.2" fill="#0277bd"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae6"/></animateMotion></circle>
 
-          <path id="ae7" class="d-edge" data-steps="2" d="M 545 468 L 545 440" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
-          <circle class="d-packet" data-steps="2" r="4.5" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae7"/></animateMotion></circle>
+          <path id="ae7" class="d-edge" data-steps="4" d="M 532 468 L 532 436" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="4" r="4.2" fill="#ef6c00"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae7"/></animateMotion></circle>
 
-          <path id="ae8" class="d-edge" data-steps="3" d="M 644 396 L 688 396 L 688 97 L 730 97" fill="none" stroke="#0277bd" stroke-width="2.6" marker-end="url(#aB)"/>
-          <circle class="d-packet" data-steps="3" r="5" fill="#0277bd"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#ae8"/></animateMotion></circle>
+          <path id="ae8" class="d-edge" data-steps="2,3,5" d="M 630 390 L 664 390 L 664 90 L 710 90" fill="none" stroke="#0277bd" stroke-width="2.6" marker-end="url(#aB)"/>
+          <circle class="d-packet" data-steps="2,3,5" r="4.6" fill="#0277bd"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#ae8"/></animateMotion></circle>
 
-          <path id="ae9" class="d-edge" data-steps="3,4" d="M 925 130 L 925 164" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#aB)"/>
-          <circle class="d-packet" data-steps="3,4" r="4.5" fill="#0277bd"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae9"/></animateMotion></circle>
+          <path id="ae9" class="d-edge" data-steps="4" d="M 710 318 L 676 318 L 676 412 L 630 412" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="4" r="4.4" fill="#ef6c00"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#ae9"/></animateMotion></circle>
 
-          <path id="ae10" class="d-edge" data-steps="3,4" d="M 850 230 L 823 266" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
-          <circle class="d-packet" data-steps="3,4" r="4.5" fill="#2e7d32"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae10"/></animateMotion></circle>
+          <path id="ae10" class="d-edge" data-steps="2,3,5,6" d="M 850 126 L 850 156" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#aB)"/>
+          <circle class="d-packet" data-steps="2,3,5,6" r="4.2" fill="#0277bd"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#ae10"/></animateMotion></circle>
 
-          <path id="ae11" class="d-edge" data-steps="4,5" d="M 1000 230 L 1027 266" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
-          <circle class="d-packet" data-steps="4,5" r="4.5" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae11"/></animateMotion></circle>
+          <path id="ae11" class="d-edge" data-steps="2,3,5,6" d="M 990 176 L 1058 144" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#aG)"/>
+          <circle class="d-packet" data-steps="2,3,5,6" r="4.2" fill="#2e7d32"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae11"/></animateMotion></circle>
 
-          <path id="ae12" class="d-edge" data-steps="4" d="M 170 434 L 194 434 L 194 548 L 690 548 L 690 444 L 730 444" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#aP)"/>
-          <circle class="d-packet" data-steps="4" r="5" fill="#6a1b9a"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#ae12"/></animateMotion></circle>
+          <path id="ae12" class="d-edge" data-steps="5,6" d="M 850 244 L 850 274" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="5,6" r="4.2" fill="#ef6c00"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#ae12"/></animateMotion></circle>
 
-          <path id="ae13" class="d-edge" data-steps="4" d="M 730 420 L 714 420 L 714 97 L 730 97" fill="none" stroke="#6a1b9a" stroke-width="2.2" marker-end="url(#aP)"/>
-          <circle class="d-packet" data-steps="4" r="4.5" fill="#6a1b9a"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#ae13"/></animateMotion></circle>
+          <path id="ae13" class="d-edge" data-steps="4,5,6" d="M 990 310 L 1058 310" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="4,5,6" r="4.2" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ae13"/></animateMotion></circle>
 
-          <path id="ae14" class="d-edge" data-steps="5" d="M 170 456 L 188 456 L 188 552 L 1027 552 L 1027 492" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#aP)"/>
-          <circle class="d-packet" data-steps="5" r="5" fill="#6a1b9a"><animateMotion dur="2.9s" repeatCount="indefinite"><mpath href="#ae14"/></animateMotion></circle>
+          <path id="ae14" class="d-edge" data-steps="3" d="M 990 220 L 1028 220 L 1028 456 L 1058 456" fill="none" stroke="#6a1b9a" stroke-width="2.5" marker-end="url(#aP)"/>
+          <circle class="d-packet" data-steps="3" r="4.6" fill="#6a1b9a"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#ae14"/></animateMotion></circle>
 
-          <path id="ae15" class="d-edge" data-steps="5" d="M 1027 358 L 1027 396" fill="none" stroke="#ef6c00" stroke-width="2.2" marker-end="url(#aO)"/>
-          <circle class="d-packet" data-steps="5" r="4.5" fill="#ef6c00"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ae15"/></animateMotion></circle>
+          <path id="ae15" class="d-edge" data-steps="6" d="M 168 468 L 182 468 L 182 620 L 698 620 L 698 436 L 710 436" fill="none" stroke="#6a1b9a" stroke-width="2.3" marker-end="url(#aP)"/>
+          <circle class="d-packet" data-steps="6" r="4.4" fill="#6a1b9a"><animateMotion dur="2.7s" repeatCount="indefinite"><mpath href="#ae15"/></animateMotion></circle>
+          <text x="440" y="614" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6a1b9a">Admin Browser &rarr; /admin (HTTPS)</text>
+
+          <path id="ae16" class="d-edge" data-steps="6" d="M 710 406 L 698 406 L 698 112 L 710 112" fill="none" stroke="#6a1b9a" stroke-width="2.1" marker-end="url(#aP)"/>
+          <circle class="d-packet" data-steps="6" r="4" fill="#6a1b9a"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#ae16"/></animateMotion></circle>
+
+          <path id="ae17" class="d-edge" data-steps="6" d="M 168 494 L 176 494 L 176 648 L 850 648 L 850 572" fill="none" stroke="#6a1b9a" stroke-width="2.3" marker-end="url(#aP)"/>
+          <circle class="d-packet" data-steps="6" r="4.4" fill="#6a1b9a"><animateMotion dur="2.9s" repeatCount="indefinite"><mpath href="#ae17"/></animateMotion></circle>
+          <text x="510" y="642" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6a1b9a">Printable QR Signage &rarr; /qr-codes (17 SVGs)</text>
+
+          <path id="ae18" class="d-edge" data-steps="6" d="M 990 342 L 1002 342 L 1002 536 L 990 536" fill="none" stroke="#ef6c00" stroke-width="2.2" marker-end="url(#aO)"/>
+          <circle class="d-packet" data-steps="6" r="4" fill="#ef6c00"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#ae18"/></animateMotion></circle>
         </svg>
+      </div>
+      <div class="legend-strip">
+        <span><span class="legend-dot" style="background:#2e7d32;"></span><strong>Offline-Ready Core:</strong> QR Scan, Search, Zone Map, Seed (5 Zones / 17 Plants), Bundled .glb</span>
+        <span><span class="legend-dot" style="background:#0277bd;"></span><strong>Online API:</strong> Delta Sync, AI Identify (ONNX on Render CPU)</span>
+        <span><span class="legend-dot" style="background:#6a1b9a;"></span><strong>Online External LLM &amp; Admin:</strong> Gemini API (Generation), /admin &amp; /qr-codes</span>
+        <span><span class="legend-dot" style="background:#ef6c00;"></span><strong>3D Assets:</strong> Local Bundled Assets &harr; GridFS Persistent Storage</span>
       </div>
     </section>
 
@@ -414,126 +664,175 @@
     <!-- =================================================================== -->
     <section class="diagram-card" data-tab="ui">
       <div class="card-header">
-        <h2>2. UI Flow Diagram (Mobile / Web Screens)</h2>
+        <h2>2. UI Flow Diagram (Mobile / PWA Screens)</h2>
+        <div class="card-meta">
+          <span id="ui-counter">Step 1 / 7</span>
+          <button class="nav-mini" onclick="stepDelta('ui', -1)" aria-label="Previous step">&larr; Prev</button>
+          <button class="nav-mini" onclick="stepDelta('ui', 1)" aria-label="Next step">Next &rarr;</button>
+        </div>
       </div>
       <div class="step-bar" id="ui-steps">
         <button class="step-pill active" onclick="setStep('ui', 0)">1. Home Dashboard</button>
-        <button class="step-pill" onclick="setStep('ui', 1)">2. QR Scan / Photo</button>
-        <button class="step-pill" onclick="setStep('ui', 2)">3. Search &amp; Filter</button>
-        <button class="step-pill" onclick="setStep('ui', 3)">4. Garden Zone Map</button>
-        <button class="step-pill" onclick="setStep('ui', 4)">5. 3D Detail &amp; QR</button>
-        <span class="step-desc" id="ui-desc"></span>
+        <button class="step-pill" onclick="setStep('ui', 1)">2. QR Scan / Fallback</button>
+        <button class="step-pill" onclick="setStep('ui', 2)">3. AI Plant Identify</button>
+        <button class="step-pill" onclick="setStep('ui', 3)">4. Search &amp; Filter</button>
+        <button class="step-pill" onclick="setStep('ui', 4)">5. Zone Map (5)</button>
+        <button class="step-pill" onclick="setStep('ui', 5)">6. RAG Chatbot</button>
+        <button class="step-pill" onclick="setStep('ui', 6)">7. 3D Detail &amp; QR</button>
+        <div class="step-desc" id="ui-desc"></div>
       </div>
       <div class="svg-wrap">
-        <svg id="svg-ui" viewBox="0 0 1160 540" xmlns="http://www.w3.org/2000/svg">
+        <svg id="svg-ui" viewBox="0 0 1220 626" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="uG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#1b5e20"/></marker>
             <marker id="uP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#6a1b9a"/></marker>
             <marker id="uB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#0277bd"/></marker>
+            <marker id="uO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#ef6c00"/></marker>
           </defs>
 
           <!-- HomeScreen -->
-          <g class="d-node" data-steps="0,1,2,3">
-            <rect x="28" y="106" width="248" height="314" rx="18" fill="#fff" stroke="#1b5e20" stroke-width="2.5"/>
-            <rect x="28" y="106" width="248" height="58" rx="18" fill="#1b5e20"/>
-            <text x="152" y="132" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">HomeScreen</text>
-            <text x="152" y="151" text-anchor="middle" font-size="11" fill="#dcedc8">MY/EN Toggle • Sync • Offline Banner</text>
+          <g class="d-node" data-steps="0,1,2,3,4,5">
+            <rect x="24" y="82" width="248" height="420" rx="18" fill="#fff" stroke="#1b5e20" stroke-width="2.4"/>
+            <rect x="24" y="82" width="248" height="58" rx="18" fill="#1b5e20"/>
+            <text x="148" y="108" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">HomeScreen</text>
+            <text x="148" y="126" text-anchor="middle" font-size="10.2" fill="#dcedc8">MY/EN &bull; Sync &bull; Offline Banner</text>
 
-            <rect x="46" y="182" width="212" height="38" rx="9" fill="#1b5e20"/>
-            <text x="152" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">1. Scan QR (Quick Action)</text>
+            <rect x="42" y="158" width="212" height="38" rx="9" fill="#1b5e20"/>
+            <text x="148" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">1. Scan QR Code</text>
 
-            <rect x="46" y="230" width="212" height="38" rx="9" fill="#f3e5f5" stroke="#6a1b9a"/>
-            <text x="152" y="254" text-anchor="middle" font-size="12" font-weight="700" fill="#6a1b9a">2. Search &amp; Filter Plants</text>
+            <rect x="42" y="206" width="212" height="38" rx="9" fill="#fff3e0" stroke="#ef6c00"/>
+            <text x="148" y="230" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e65100">2. AI Plant Identify</text>
 
-            <rect x="46" y="278" width="212" height="38" rx="9" fill="#e1f5fe" stroke="#0277bd"/>
-            <text x="152" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#0277bd">3. Garden Zone Map</text>
+            <rect x="42" y="254" width="212" height="38" rx="9" fill="#f3e5f5" stroke="#6a1b9a"/>
+            <text x="148" y="278" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6a1b9a">3. Search &amp; Filter (17)</text>
 
-            <rect x="46" y="328" width="212" height="72" rx="9" fill="#f3f7f1" stroke="#dce5d8"/>
-            <text x="152" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">4. Featured Plants (4 Cards)</text>
-            <text x="152" y="376" text-anchor="middle" font-size="10" fill="#64748b">1 representative per zone</text>
+            <rect x="42" y="302" width="212" height="38" rx="9" fill="#e1f5fe" stroke="#0277bd"/>
+            <text x="148" y="326" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0277bd">4. Garden Zone Map (5)</text>
+
+            <rect x="42" y="350" width="212" height="38" rx="9" fill="#f3e5f5" stroke="#6a1b9a" stroke-dasharray="4 3"/>
+            <text x="148" y="374" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6a1b9a">5. AI Botanical Chatbot</text>
+
+            <rect x="42" y="402" width="212" height="80" rx="9" fill="#f3f7f1" stroke="#dce5d8"/>
+            <text x="148" y="428" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Featured Plants (5 Cards)</text>
+            <text x="148" y="449" text-anchor="middle" font-size="10" fill="#64748b">1 representative per zone</text>
+            <text x="148" y="466" text-anchor="middle" font-size="9.5" fill="#2e7d32">(incl. Cherry Zone &bull; cherry_01)</text>
           </g>
 
-          <!-- QrScannerScreen -->
-          <g class="d-node" data-steps="1">
-            <rect x="372" y="24" width="268" height="162" rx="16" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
-            <rect x="372" y="24" width="268" height="42" rx="16" fill="#2e7d32"/>
-            <text x="506" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">QrScannerScreen (FR-01)</text>
-            <text x="506" y="86" text-anchor="middle" font-size="11" fill="#1e293b">• Live Camera Scan + Flashlight</text>
-            <text x="506" y="106" text-anchor="middle" font-size="11" fill="#1e293b">• Upload QR Photo (Gallery / File)</text>
-            <text x="506" y="126" text-anchor="middle" font-size="11" fill="#1e293b">• Manual Entry + Sample QR Chips</text>
-            <text x="506" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="#c62828">Invalid QR -&gt; AlertDialog (No Crash)</text>
+          <!-- Middle Column Screens -->
+          <g class="d-node" data-steps="1,2">
+            <rect x="366" y="18" width="288" height="114" rx="14" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
+            <rect x="366" y="18" width="288" height="33" rx="14" fill="#2e7d32"/>
+            <text x="510" y="39" text-anchor="middle" font-size="12.1" font-weight="800" fill="#fff">QrScannerScreen (FR-01)</text>
+            <text x="510" y="67" text-anchor="middle" font-size="9.9" fill="#1e293b">&bull; Live Camera + Flashlight &bull; Upload QR Photo</text>
+            <text x="510" y="85" text-anchor="middle" font-size="9.9" fill="#1e293b">&bull; Manual Code &bull; Identify Plant (AI) Button</text>
+            <text x="510" y="103" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0277bd">Cam Denied: Single Fallback View (No Overlap)</text>
+            <text x="510" y="120" text-anchor="middle" font-size="9.3" font-weight="700" fill="#c62828">Invalid QR &rarr; Clean Error State (No Crash)</text>
           </g>
 
-          <!-- SearchScreen -->
-          <g class="d-node" data-steps="2,3">
-            <rect x="372" y="204" width="268" height="142" rx="16" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
-            <rect x="372" y="204" width="268" height="42" rx="16" fill="#6a1b9a"/>
-            <text x="506" y="230" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">SearchScreen (FR-04)</text>
-            <text x="506" y="266" text-anchor="middle" font-size="11" fill="#1e293b">• Search MY / EN / Scientific Name</text>
-            <text x="506" y="286" text-anchor="middle" font-size="11" fill="#1e293b">• Filter Chips: Garden Zone</text>
-            <text x="506" y="306" text-anchor="middle" font-size="11" fill="#1e293b">• Filter Chips: Botanical Family</text>
-            <text x="506" y="328" text-anchor="middle" font-size="10" fill="#64748b">Tap PlantCard -&gt; PlantDetailScreen</text>
+          <g class="d-node" data-steps="2">
+            <rect x="366" y="148" width="288" height="92" rx="14" fill="#fff" stroke="#ef6c00" stroke-width="2"/>
+            <rect x="366" y="148" width="288" height="33" rx="14" fill="#ef6c00"/>
+            <text x="510" y="169" text-anchor="middle" font-size="12.1" font-weight="800" fill="#fff">AI Plant Identify Screen</text>
+            <text x="510" y="198" text-anchor="middle" font-size="10.1" fill="#1e293b">&bull; Photo Capture / Upload &rarr; POST /identify</text>
+            <text x="510" y="218" text-anchor="middle" font-size="9.9" fill="#64748b">&bull; ONNX Embedding + Cosine Similarity (No LLM)</text>
           </g>
 
-          <!-- ZoneMapScreen -->
-          <g class="d-node" data-steps="3">
-            <rect x="372" y="366" width="268" height="146" rx="16" fill="#fff" stroke="#0277bd" stroke-width="2"/>
-            <rect x="372" y="366" width="268" height="42" rx="16" fill="#0277bd"/>
-            <text x="506" y="392" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">ZoneMapScreen (FR-05)</text>
-            <text x="506" y="428" text-anchor="middle" font-size="11" fill="#1e293b">• Interactive Garden Map &amp; Markers</text>
-            <text x="506" y="448" text-anchor="middle" font-size="11" fill="#1e293b">• Zone Bottom Sheet (Species Count)</text>
-            <text x="506" y="468" text-anchor="middle" font-size="11" fill="#1e293b">• 4 Zone Cards (Orchid, Rose, Med, Water)</text>
-            <text x="506" y="490" text-anchor="middle" font-size="10" fill="#0277bd">Tap "View Plants" -&gt; SearchScreen</text>
+          <g class="d-node" data-steps="3,4,6">
+            <rect x="366" y="254" width="288" height="106" rx="14" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
+            <rect x="366" y="254" width="288" height="34" rx="14" fill="#6a1b9a"/>
+            <text x="510" y="276" text-anchor="middle" font-size="12.1" font-weight="800" fill="#fff">SearchScreen (FR-04)</text>
+            <text x="510" y="306" text-anchor="middle" font-size="10.1" fill="#1e293b">&bull; Search MY / EN / Scientific Name (17 Plants)</text>
+            <text x="510" y="325" text-anchor="middle" font-size="10.1" fill="#1e293b">&bull; Filter Chips: 5 Garden Zones &bull; Family</text>
+            <text x="510" y="344" text-anchor="middle" font-size="9.7" fill="#64748b">Tap PlantCard &rarr; PlantDetailScreen</text>
+          </g>
+
+          <g class="d-node" data-steps="4">
+            <rect x="366" y="374" width="288" height="112" rx="14" fill="#fff" stroke="#0277bd" stroke-width="2"/>
+            <rect x="366" y="374" width="288" height="34" rx="14" fill="#0277bd"/>
+            <text x="510" y="396" text-anchor="middle" font-size="12.1" font-weight="800" fill="#fff">ZoneMapScreen (FR-05)</text>
+            <text x="510" y="425" text-anchor="middle" font-size="10.1" fill="#1e293b">&bull; Interactive Map, Markers &amp; Directions</text>
+            <text x="510" y="444" text-anchor="middle" font-size="9.9" fill="#1e293b">&bull; 5 Zones: Orchid, Rose, Med, Water, Cherry</text>
+            <text x="510" y="465" text-anchor="middle" font-size="9.7" font-weight="700" fill="#0277bd">Tap &quot;View Plants&quot; &rarr; SearchScreen(zoneId)</text>
+          </g>
+
+          <g class="d-node" data-steps="5">
+            <rect x="366" y="500" width="288" height="84" rx="14" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
+            <rect x="366" y="500" width="288" height="32" rx="14" fill="#6a1b9a"/>
+            <text x="510" y="521" text-anchor="middle" font-size="12.1" font-weight="800" fill="#fff">AI Botanical Chatbot (RAG)</text>
+            <text x="510" y="549" text-anchor="middle" font-size="10" fill="#1e293b">&bull; POST /chat &rarr; Gemini API MY/EN Answers</text>
+            <text x="510" y="568" text-anchor="middle" font-size="9.6" fill="#64748b">&bull; Formatted Lists &bull; Out-of-Scope Fast Fallback</text>
           </g>
 
           <!-- PlantDetailScreen -->
-          <g class="d-node" data-steps="1,2,4">
-            <rect x="742" y="42" width="390" height="456" rx="20" fill="#fff" stroke="#1b5e20" stroke-width="2.5"/>
-            <rect x="742" y="42" width="390" height="52" rx="20" fill="#1b5e20"/>
-            <text x="937" y="74" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">PlantDetailScreen (FR-02, FR-03)</text>
+          <g class="d-node" data-steps="0,1,2,3,5,6">
+            <rect x="770" y="36" width="422" height="504" rx="20" fill="#fff" stroke="#1b5e20" stroke-width="2.5"/>
+            <rect x="770" y="36" width="422" height="52" rx="20" fill="#1b5e20"/>
+            <text x="981" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">PlantDetailScreen (FR-02, FR-03)</text>
 
-            <rect x="764" y="112" width="346" height="94" rx="12" fill="#eaf2e6" stroke="#2e7d32"/>
-            <text x="937" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#1b5e20">Interactive 3D ModelViewerCard</text>
-            <text x="937" y="156" text-anchor="middle" font-size="11" fill="#1e293b">360° Rotate • Pinch Zoom • Auto-Rotate</text>
-            <text x="937" y="176" text-anchor="middle" font-size="11" fill="#1e293b">Numbered Hotspots -&gt; Bottom Sheet</text>
-            <text x="937" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#0277bd">Fullscreen Button -&gt; _FullscreenModelPage</text>
+            <rect x="790" y="106" width="382" height="106" rx="12" fill="#eaf2e6" stroke="#2e7d32"/>
+            <text x="981" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="#1b5e20">Interactive 3D ModelViewerCard</text>
+            <text x="981" y="150" text-anchor="middle" font-size="10.4" fill="#1e293b">360&deg; Rotate &bull; Pinch Zoom &bull; Auto-Rotate</text>
+            <text x="981" y="170" text-anchor="middle" font-size="10.1" fill="#1e293b">GridFS Stream + Local assets/models/*.glb Fallback</text>
+            <text x="981" y="191" text-anchor="middle" font-size="10" font-weight="700" fill="#0277bd">Fullscreen Button &rarr; _FullscreenModelPage</text>
 
-            <rect x="764" y="218" width="346" height="90" rx="12" fill="#f3f7f1" stroke="#dce5d8"/>
-            <text x="937" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#1b5e20">Botanical Identity &amp; Information</text>
-            <text x="937" y="262" text-anchor="middle" font-size="11" fill="#64748b">MY/EN Name • Scientific Name • Family</text>
-            <text x="937" y="280" text-anchor="middle" font-size="11" fill="#64748b">Description • Medicinal • Ecological Uses</text>
-            <text x="937" y="298" text-anchor="middle" font-size="10" font-weight="700" fill="#2e7d32">Tap Zone Pill -&gt; SearchScreen(zoneId)</text>
+            <rect x="790" y="226" width="382" height="96" rx="12" fill="#f3f7f1" stroke="#dce5d8"/>
+            <text x="981" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#1b5e20">Botanical Identity &amp; Information</text>
+            <text x="981" y="270" text-anchor="middle" font-size="10.4" fill="#64748b">MY/EN Name &bull; Scientific Name &bull; Family</text>
+            <text x="981" y="289" text-anchor="middle" font-size="10.4" fill="#64748b">Description &bull; Medicinal &bull; Ecological Uses</text>
+            <text x="981" y="309" text-anchor="middle" font-size="10" font-weight="700" fill="#2e7d32">Tap Zone Pill &rarr; SearchScreen(zoneId)</text>
 
-            <rect x="764" y="320" width="346" height="66" rx="12" fill="#fff8e1" stroke="#f9a825"/>
-            <text x="937" y="346" text-anchor="middle" font-size="12" font-weight="700" fill="#8d5b00">Interactive 3D Hotspot List</text>
-            <text x="937" y="366" text-anchor="middle" font-size="11" fill="#64748b">Tap Hotspot Tile -&gt; Part Detail Sheet</text>
+            <rect x="790" y="336" width="382" height="74" rx="12" fill="#fff8e1" stroke="#f9a825"/>
+            <text x="981" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#8d5b00">Interactive 3D Hotspot List</text>
+            <text x="981" y="382" text-anchor="middle" font-size="10.1" fill="#64748b">Synced from Admin Visual Hotspot Editor</text>
+            <text x="981" y="399" text-anchor="middle" font-size="9.7" fill="#8d5b00">Tap Hotspot Tile &rarr; Part Detail Sheet</text>
 
-            <rect x="764" y="398" width="346" height="80" rx="12" fill="#fff" stroke="#dce5d8"/>
-            <text x="937" y="426" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Scannable QR Code Card (QrCodeWidget)</text>
-            <text x="937" y="448" text-anchor="middle" font-size="11" fill="#64748b">ISO-18004 QR Matrix + Copy QR Text Button</text>
+            <rect x="790" y="424" width="382" height="92" rx="12" fill="#fff" stroke="#dce5d8"/>
+            <text x="981" y="452" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Scannable QR Code Card (QrCodeWidget)</text>
+            <text x="981" y="474" text-anchor="middle" font-size="10.3" fill="#64748b">ISO-18004 QR Matrix + Copy QR Text Button</text>
+            <text x="981" y="494" text-anchor="middle" font-size="9.6" fill="#2e7d32">17 Species (incl. Blue Waterlily, Double Delight Rose, cherry_01)</text>
           </g>
 
           <!-- EDGES + PACKETS -->
-          <path id="ue1" class="d-edge" data-steps="1" d="M 258 201 L 318 201 L 318 104 L 372 104" fill="none" stroke="#1b5e20" stroke-width="2.4" marker-end="url(#uG)"/>
-          <circle class="d-packet" data-steps="1" r="4.5" fill="#1b5e20"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#ue1"/></animateMotion></circle>
+          <path id="ue1" class="d-edge" data-steps="1" d="M 254 177 L 300 177 L 300 75 L 366 75" fill="none" stroke="#1b5e20" stroke-width="2.4" marker-end="url(#uG)"/>
+          <circle class="d-packet" data-steps="1" r="4.3" fill="#1b5e20"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#ue1"/></animateMotion></circle>
 
-          <path id="ue2" class="d-edge" data-steps="1" d="M 640 104 L 742 104" fill="none" stroke="#1b5e20" stroke-width="2.4" marker-end="url(#uG)"/>
-          <circle class="d-packet" data-steps="1" r="4.5" fill="#1b5e20"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue2"/></animateMotion></circle>
+          <path id="ue2" class="d-edge" data-steps="1" d="M 654 75 L 770 75" fill="none" stroke="#1b5e20" stroke-width="2.4" marker-end="url(#uG)"/>
+          <circle class="d-packet" data-steps="1" r="4.3" fill="#1b5e20"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ue2"/></animateMotion></circle>
 
-          <path id="ue3" class="d-edge" data-steps="2" d="M 258 249 L 372 249" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#uP)"/>
-          <circle class="d-packet" data-steps="2" r="4.5" fill="#6a1b9a"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue3"/></animateMotion></circle>
+          <!-- Shortcut from QrScannerScreen's Identify Plant (AI) button to Identify Screen -->
+          <path id="ue2b" class="d-edge" data-steps="2" d="M 654 106 L 690 106 L 690 168 L 654 168" fill="none" stroke="#ef6c00" stroke-width="2.2" marker-end="url(#uO)"/>
+          <circle class="d-packet" data-steps="2" r="4" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue2b"/></animateMotion></circle>
+          <text x="695" y="140" font-size="8.8" font-weight="700" fill="#e65100">AI btn</text>
 
-          <path id="ue4" class="d-edge" data-steps="2" d="M 640 272 L 742 272" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#uP)"/>
-          <circle class="d-packet" data-steps="2" r="4.5" fill="#6a1b9a"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue4"/></animateMotion></circle>
+          <path id="ue3" class="d-edge" data-steps="2" d="M 254 225 L 314 225 L 314 192 L 366 192" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#uO)"/>
+          <circle class="d-packet" data-steps="2" r="4.3" fill="#ef6c00"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue3"/></animateMotion></circle>
 
-          <path id="ue5" class="d-edge" data-steps="3" d="M 258 297 L 318 297 L 318 438 L 372 438" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#uB)"/>
-          <circle class="d-packet" data-steps="3" r="4.5" fill="#0277bd"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#ue5"/></animateMotion></circle>
+          <path id="ue4" class="d-edge" data-steps="2" d="M 654 192 L 770 192" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#uO)"/>
+          <circle class="d-packet" data-steps="2" r="4.3" fill="#ef6c00"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ue4"/></animateMotion></circle>
 
-          <path id="ue6" class="d-edge" data-steps="3" d="M 506 366 L 506 346" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#uB)"/>
-          <circle class="d-packet" data-steps="3" r="4.5" fill="#0277bd"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#ue6"/></animateMotion></circle>
+          <path id="ue5" class="d-edge" data-steps="3" d="M 254 273 L 328 273 L 328 307 L 366 307" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#uP)"/>
+          <circle class="d-packet" data-steps="3" r="4.3" fill="#6a1b9a"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#ue5"/></animateMotion></circle>
 
-          <path id="ue7" class="d-edge" data-steps="0" d="M 258 364 L 318 364 L 318 524 L 692 524 L 692 300 L 742 300" fill="none" stroke="#1b5e20" stroke-width="2.2" marker-end="url(#uG)"/>
-          <circle class="d-packet" data-steps="0" r="4.5" fill="#1b5e20"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#ue7"/></animateMotion></circle>
+          <path id="ue6" class="d-edge" data-steps="3" d="M 654 307 L 770 307" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#uP)"/>
+          <circle class="d-packet" data-steps="3" r="4.3" fill="#6a1b9a"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ue6"/></animateMotion></circle>
+
+          <path id="ue7" class="d-edge" data-steps="4" d="M 254 321 L 314 321 L 314 430 L 366 430" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#uB)"/>
+          <circle class="d-packet" data-steps="4" r="4.3" fill="#0277bd"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#ue7"/></animateMotion></circle>
+
+          <path id="ue8" class="d-edge" data-steps="4" d="M 654 416 L 688 416 L 688 334 L 654 334" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#uB)"/>
+          <circle class="d-packet" data-steps="4" r="4.2" fill="#0277bd"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#ue8"/></animateMotion></circle>
+
+          <path id="ue9" class="d-edge" data-steps="5" d="M 254 369 L 296 369 L 296 541 L 366 541" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#uP)"/>
+          <circle class="d-packet" data-steps="5" r="4.3" fill="#6a1b9a"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#ue9"/></animateMotion></circle>
+
+          <path id="ue10" class="d-edge" data-steps="5" d="M 654 541 L 728 541 L 728 480 L 770 480" fill="none" stroke="#6a1b9a" stroke-width="2.2" marker-end="url(#uP)"/>
+          <circle class="d-packet" data-steps="5" r="4.1" fill="#6a1b9a"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#ue10"/></animateMotion></circle>
+
+          <path id="ue11" class="d-edge" data-steps="0" d="M 148 502 L 148 598 L 980 598 L 980 540" fill="none" stroke="#1b5e20" stroke-width="2.4" marker-end="url(#uG)"/>
+          <circle class="d-packet" data-steps="0" r="4.4" fill="#1b5e20"><animateMotion dur="2.7s" repeatCount="indefinite"><mpath href="#ue11"/></animateMotion></circle>
+
+          <path id="ue12" class="d-edge" data-steps="6" d="M 770 274 L 654 274" fill="none" stroke="#2e7d32" stroke-width="2.2" marker-end="url(#uG)"/>
+          <circle class="d-packet" data-steps="6" r="4" fill="#2e7d32"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#ue12"/></animateMotion></circle>
         </svg>
       </div>
     </section>
@@ -543,146 +842,355 @@
     <!-- =================================================================== -->
     <section class="diagram-card" data-tab="backend">
       <div class="card-header">
-        <h2>3. Backend Flow Diagram (FastAPI + Beanie ODM + MongoDB)</h2>
+        <h2>3. Backend Flow Diagram (FastAPI + MongoDB Atlas/GridFS + Hybrid AI)</h2>
+        <div class="card-meta">
+          <span id="be-counter">Step 1 / 7</span>
+          <button class="nav-mini" onclick="stepDelta('be', -1)" aria-label="Previous step">&larr; Prev</button>
+          <button class="nav-mini" onclick="stepDelta('be', 1)" aria-label="Next step">Next &rarr;</button>
+        </div>
       </div>
       <div class="step-bar" id="be-steps">
         <button class="step-pill active" onclick="setStep('be', 0)">1. Startup &amp; Seed</button>
         <button class="step-pill" onclick="setStep('be', 1)">2. Public Read &amp; QR</button>
-        <button class="step-pill" onclick="setStep('be', 2)">3. Delta Sync</button>
-        <button class="step-pill" onclick="setStep('be', 3)">4. API Key Guard</button>
-        <button class="step-pill" onclick="setStep('be', 4)">5. CRUD &amp; .glb Upload</button>
-        <span class="step-desc" id="be-desc"></span>
+        <button class="step-pill" onclick="setStep('be', 2)">3. Delta Sync &amp; GridFS</button>
+        <button class="step-pill" onclick="setStep('be', 3)">4. AI Identify</button>
+        <button class="step-pill" onclick="setStep('be', 4)">5. RAG Chatbot</button>
+        <button class="step-pill" onclick="setStep('be', 5)">6. API Key Guard</button>
+        <button class="step-pill" onclick="setStep('be', 6)">7. Admin CRUD &amp; .glb</button>
+        <div class="step-desc" id="be-desc"></div>
       </div>
       <div class="svg-wrap">
-        <svg id="svg-be" viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg">
+        <svg id="svg-be" viewBox="0 0 1244 672" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="bB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#0277bd"/></marker>
             <marker id="bG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#2e7d32"/></marker>
             <marker id="bR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#c62828"/></marker>
             <marker id="bO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#ef6c00"/></marker>
+            <marker id="bP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#6a1b9a"/></marker>
           </defs>
 
-          <!-- Startup Lifespan -->
-          <g class="d-node" data-steps="0">
-            <rect x="24" y="440" width="390" height="86" rx="14" fill="#eef5eb" stroke="#2e7d32" stroke-width="2"/>
-            <text x="219" y="470" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">Startup Lifespan (app/main.py)</text>
-            <text x="219" y="492" text-anchor="middle" font-size="11" fill="#1e293b">connect_to_mongo() -&gt; init_beanie([Zone, Plant])</text>
-            <text x="219" y="510" text-anchor="middle" font-size="10" fill="#64748b">Idempotent seed_database(): 4 Zones + 16 Species</text>
-          </g>
-
-          <!-- Incoming Request -->
-          <g class="d-node" data-steps="1,2,3,4">
-            <rect x="24" y="198" width="174" height="106" rx="14" fill="#0277bd"/>
-            <text x="111" y="228" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Incoming HTTP</text>
-            <text x="111" y="248" text-anchor="middle" font-size="11" fill="#e1f5fe">Mobile App (Dio)</text>
-            <text x="111" y="266" text-anchor="middle" font-size="11" fill="#e1f5fe">Admin Web (/admin)</text>
-            <text x="111" y="286" text-anchor="middle" font-size="10" fill="#fff">CORS Middleware</text>
+          <!-- Incoming HTTP -->
+          <g class="d-node" data-steps="1,2,3,4,5,6">
+            <rect x="20" y="198" width="170" height="126" rx="14" fill="#0277bd"/>
+            <text x="105" y="229" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Incoming HTTP</text>
+            <text x="105" y="252" text-anchor="middle" font-size="10.4" fill="#e1f5fe">Flutter PWA (Vercel)</text>
+            <text x="105" y="270" text-anchor="middle" font-size="10.4" fill="#e1f5fe">Admin Web (/admin)</text>
+            <text x="105" y="294" text-anchor="middle" font-size="9.7" font-weight="700" fill="#fff">CORS Middleware</text>
           </g>
 
           <!-- Router -->
-          <g class="d-node" data-steps="1,2,3,4">
-            <rect x="242" y="198" width="172" height="106" rx="14" fill="#fff" stroke="#0277bd" stroke-width="2"/>
-            <text x="328" y="228" text-anchor="middle" font-size="13" font-weight="800" fill="#0277bd">plant_routes.py</text>
-            <text x="328" y="248" text-anchor="middle" font-size="11" fill="#1e293b">/api/v1/* Router</text>
-            <text x="328" y="268" text-anchor="middle" font-size="10" fill="#64748b">Public GET vs</text>
-            <text x="328" y="284" text-anchor="middle" font-size="10" fill="#64748b">Protected Writes</text>
+          <g class="d-node" data-steps="1,2,3,4,5,6">
+            <rect x="230" y="198" width="166" height="126" rx="14" fill="#fff" stroke="#0277bd" stroke-width="2"/>
+            <text x="313" y="229" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0277bd">plant_routes.py</text>
+            <text x="313" y="252" text-anchor="middle" font-size="10.5" fill="#1e293b">/api/v1/* Router</text>
+            <text x="313" y="274" text-anchor="middle" font-size="9.7" fill="#64748b">Public GET / AI POST</text>
+            <text x="313" y="292" text-anchor="middle" font-size="9.7" fill="#64748b">vs Protected Writes</text>
           </g>
 
-          <!-- Branch 1: Public Read -->
+          <!-- Startup Lifespan -->
+          <g class="d-node" data-steps="0">
+            <rect x="20" y="506" width="376" height="86" rx="14" fill="#eef5eb" stroke="#2e7d32" stroke-width="2"/>
+            <text x="208" y="534" text-anchor="middle" font-size="12.4" font-weight="800" fill="#1b5e20">Startup Lifespan (app/main.py)</text>
+            <text x="208" y="555" text-anchor="middle" font-size="10.3" fill="#1e293b">connect_to_mongo() &rarr; init_beanie([Zone, Plant])</text>
+            <text x="208" y="574" text-anchor="middle" font-size="9.8" fill="#64748b">Idempotent seed: 5 Zones + 17 Plants (incl. cherry_01)</text>
+          </g>
+
+          <!-- Middle Column Processing Branches -->
           <g class="d-node" data-steps="1">
-            <rect x="468" y="24" width="276" height="114" rx="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-            <text x="606" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#1b5e20">1. Public Read &amp; QR Lookup</text>
-            <text x="606" y="70" text-anchor="middle" font-size="11" fill="#1e293b">GET /plants (q, zone_id, family, page)</text>
-            <text x="606" y="88" text-anchor="middle" font-size="11" fill="#1e293b">GET /plants/qr/{code} • GET /zones</text>
-            <text x="606" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#c62828">Missing QR -&gt; 404 "Invalid Plant QR Code"</text>
+            <rect x="446" y="18" width="306" height="92" rx="13" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+            <text x="599" y="42" text-anchor="middle" font-size="12.1" font-weight="800" fill="#1b5e20">1. Public Read &amp; QR Lookup</text>
+            <text x="599" y="61" text-anchor="middle" font-size="10.1" fill="#1e293b">GET /plants (q, zone_id, family, page)</text>
+            <text x="599" y="79" text-anchor="middle" font-size="10.1" fill="#1e293b">GET /plants/qr/{code} &bull; GET /zones</text>
+            <text x="599" y="97" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c62828">Missing QR &rarr; 404 &quot;Invalid Plant QR Code&quot;</text>
           </g>
 
-          <!-- Branch 2: Delta Sync -->
           <g class="d-node" data-steps="2">
-            <rect x="468" y="160" width="276" height="118" rx="14" fill="#e1f5fe" stroke="#0277bd" stroke-width="2"/>
-            <text x="606" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#01579b">2. Delta Sync (POST /api/v1/sync)</text>
-            <text x="606" y="206" text-anchor="middle" font-size="11" fill="#1e293b">last_sync = null -&gt; Full Sync</text>
-            <text x="606" y="224" text-anchor="middle" font-size="11" fill="#1e293b">last_sync != null -&gt; updated_at &gt; last_sync</text>
-            <text x="606" y="244" text-anchor="middle" font-size="10" fill="#0277bd">Returns: plants, zones, deleted_plant_ids,</text>
-            <text x="606" y="260" text-anchor="middle" font-size="10" fill="#0277bd">server_time, full_sync, total_changes</text>
-          </g>
-
-          <!-- Branch 3: API Key Diamond -->
-          <g class="d-node" data-steps="3,4">
-            <polygon points="560,316 650,372 560,428 470,372" fill="#fff8e1" stroke="#ef6c00" stroke-width="2"/>
-            <text x="560" y="368" text-anchor="middle" font-size="12" font-weight="800" fill="#e65100">X-API-Key</text>
-            <text x="560" y="385" text-anchor="middle" font-size="11" fill="#e65100">Valid?</text>
+            <rect x="446" y="126" width="306" height="92" rx="13" fill="#e1f5fe" stroke="#0277bd" stroke-width="2"/>
+            <text x="599" y="150" text-anchor="middle" font-size="12.1" font-weight="800" fill="#01579b">2. Delta Sync (POST /api/v1/sync)</text>
+            <text x="599" y="169" text-anchor="middle" font-size="10.1" fill="#1e293b">last_sync = null &rarr; Full Sync (5 Zones, 17 Plants)</text>
+            <text x="599" y="187" text-anchor="middle" font-size="10.1" fill="#1e293b">updated_at &gt; last_sync &rarr; Delta + deleted_plant_ids</text>
+            <text x="599" y="205" text-anchor="middle" font-size="9.5" fill="#0277bd">Syncs metadata + GridFS .glb model URLs</text>
           </g>
 
           <g class="d-node" data-steps="3">
-            <rect x="478" y="466" width="164" height="66" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
-            <text x="560" y="494" text-anchor="middle" font-size="12" font-weight="800" fill="#c62828">401 Unauthorized</text>
-            <text x="560" y="514" text-anchor="middle" font-size="10" fill="#64748b">Invalid or Missing Key</text>
+            <rect x="446" y="234" width="306" height="94" rx="13" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+            <text x="599" y="259" text-anchor="middle" font-size="12.1" font-weight="800" fill="#e65100">3. AI Identify (POST /identify — No LLM)</text>
+            <text x="599" y="279" text-anchor="middle" font-size="10" fill="#1e293b">plant_identifier.py &bull; onnxruntime &bull; pillow &bull; numpy</text>
+            <text x="599" y="298" text-anchor="middle" font-size="10" fill="#1e293b">plant_embedder.onnx + Cosine Similarity</text>
+            <text x="599" y="315" text-anchor="middle" font-size="9.5" fill="#64748b">CPU-friendly ranked plant matches</text>
           </g>
 
           <g class="d-node" data-steps="4">
-            <rect x="692" y="310" width="212" height="122" rx="14" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
-            <text x="798" y="336" text-anchor="middle" font-size="12" font-weight="800" fill="#6a1b9a">3. Admin CRUD &amp; Upload</text>
-            <text x="798" y="358" text-anchor="middle" font-size="11" fill="#1e293b">POST / PATCH / DELETE /plants</text>
-            <text x="798" y="378" text-anchor="middle" font-size="11" fill="#1e293b">POST /plants/{id}/model</text>
-            <text x="798" y="398" text-anchor="middle" font-size="10" fill="#64748b">Pydantic + .glb &le; 5 MB check</text>
-            <text x="798" y="416" text-anchor="middle" font-size="10" font-weight="700" fill="#c62828">Bad ext / &gt;5MB -&gt; 400 / 413</text>
+            <rect x="446" y="344" width="306" height="94" rx="13" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="599" y="367" text-anchor="middle" font-size="12" font-weight="800" fill="#6a1b9a">4. RAG Chatbot (POST /chat)</text>
+            <text x="599" y="386" text-anchor="middle" font-size="9.9" fill="#1e293b">Retrieval: Embeddings + numpy cosine</text>
+            <text x="599" y="405" text-anchor="middle" font-size="9.9" fill="#1e293b">Guard: Score &ge; Threshold &rarr; Gemini LLM</text>
+            <text x="599" y="423" text-anchor="middle" font-size="9.3" fill="#c62828">Score &lt; Threshold &rarr; Fast Fallback (No LLM)</text>
           </g>
 
-          <!-- MongoDB & Static -->
-          <g class="d-node" data-steps="0,1,2,4">
-            <rect x="944" y="54" width="192" height="186" rx="16" fill="#fff" stroke="#2e7d32" stroke-width="2.5"/>
-            <rect x="944" y="54" width="192" height="44" rx="16" fill="#1b5e20"/>
-            <text x="1040" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">MongoDB (Beanie)</text>
-            <text x="1040" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">plants Collection</text>
-            <text x="1040" y="142" text-anchor="middle" font-size="10" fill="#64748b">plant_id, qr_code, hotspots</text>
-            <text x="1040" y="160" text-anchor="middle" font-size="10" fill="#64748b">is_deleted, updated_at</text>
-            <text x="1040" y="190" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">zones Collection</text>
-            <text x="1040" y="210" text-anchor="middle" font-size="10" fill="#64748b">4 Garden Zones</text>
+          <!-- Fast Fallback Pill for Step 4 -->
+          <g class="d-node" data-steps="4">
+            <rect x="780" y="405" width="144" height="36" rx="9" fill="#fff8e1" stroke="#f9a825" stroke-width="1.8"/>
+            <text x="852" y="420" text-anchor="middle" font-size="9.4" font-weight="800" fill="#8d5b00">Fast Fallback (&lt;1s)</text>
+            <text x="852" y="434" text-anchor="middle" font-size="8.6" fill="#64748b">Saves Quota &amp; Timeout</text>
+          </g>
+
+          <!-- API Key Guard Diamond -->
+          <g class="d-node" data-steps="5,6">
+            <polygon points="538,456 628,502 538,548 448,502" fill="#fff8e1" stroke="#ef6c00" stroke-width="2"/>
+            <text x="538" y="498" text-anchor="middle" font-size="11.5" font-weight="800" fill="#e65100">X-API-Key</text>
+            <text x="538" y="514" text-anchor="middle" font-size="10.5" fill="#e65100">Valid?</text>
+          </g>
+
+          <g class="d-node" data-steps="5">
+            <rect x="456" y="570" width="164" height="54" rx="11" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
+            <text x="538" y="594" text-anchor="middle" font-size="11.8" font-weight="800" fill="#c62828">401 Unauthorized</text>
+            <text x="538" y="611" text-anchor="middle" font-size="9.6" fill="#64748b">Invalid or Missing Key</text>
+          </g>
+
+          <!-- Admin CRUD -->
+          <g class="d-node" data-steps="6">
+            <rect x="666" y="456" width="230" height="114" rx="13" fill="#fff" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="781" y="480" text-anchor="middle" font-size="11.8" font-weight="800" fill="#6a1b9a">5. Admin CRUD &amp; Upload</text>
+            <text x="781" y="500" text-anchor="middle" font-size="9.9" fill="#1e293b">POST / PATCH / DELETE /plants</text>
+            <text x="781" y="518" text-anchor="middle" font-size="9.9" fill="#1e293b">Hotspots &amp; /plants/{id}/model</text>
+            <text x="781" y="536" text-anchor="middle" font-size="9.7" fill="#64748b">Pydantic + .glb &le; 5 MB Check</text>
+            <text x="781" y="553" text-anchor="middle" font-size="9.4" font-weight="700" fill="#c62828">Bad ext / &gt;5MB &rarr; 400 / 413</text>
+          </g>
+
+          <!-- Right Column Data & External Services -->
+          <g class="d-node" data-steps="0,1,2,3,4,6">
+            <rect x="966" y="24" width="250" height="168" rx="15" fill="#fff" stroke="#2e7d32" stroke-width="2.4"/>
+            <rect x="966" y="24" width="250" height="40" rx="15" fill="#1b5e20"/>
+            <text x="1091" y="50" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">MongoDB Atlas (Beanie)</text>
+            <text x="1091" y="88" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1e293b">plants Collection (17)</text>
+            <text x="1091" y="106" text-anchor="middle" font-size="9.7" fill="#64748b">plant_id, qr_code, hotspots</text>
+            <text x="1091" y="122" text-anchor="middle" font-size="9.7" fill="#64748b">is_deleted, updated_at, cherry_01</text>
+            <text x="1091" y="149" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1e293b">zones Collection (5)</text>
+            <text x="1091" y="167" text-anchor="middle" font-size="9.6" fill="#64748b">Orchid, Rose, Med, Water, Cherry</text>
+          </g>
+
+          <g class="d-node" data-steps="2,6">
+            <rect x="966" y="214" width="250" height="114" rx="15" fill="#fff8e1" stroke="#ef6c00" stroke-width="2"/>
+            <text x="1091" y="244" text-anchor="middle" font-size="12.4" font-weight="800" fill="#e65100">MongoDB GridFS</text>
+            <text x="1091" y="266" text-anchor="middle" font-size="10.2" fill="#1e293b">Persistent .glb 3D Storage</text>
+            <text x="1091" y="286" text-anchor="middle" font-size="9.8" fill="#64748b">Model Streaming &amp; Sync</text>
+            <text x="1091" y="305" text-anchor="middle" font-size="9.7" font-weight="700" fill="#e65100">Survives Render Disk Resets</text>
           </g>
 
           <g class="d-node" data-steps="4">
-            <rect x="944" y="280" width="192" height="122" rx="16" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
-            <text x="1040" y="310" text-anchor="middle" font-size="13" font-weight="800" fill="#8d5b00">Static Files (/static)</text>
-            <text x="1040" y="334" text-anchor="middle" font-size="11" fill="#1e293b">/static/models/*.glb</text>
-            <text x="1040" y="354" text-anchor="middle" font-size="11" fill="#1e293b">/static/qr_codes/*.svg</text>
-            <text x="1040" y="378" text-anchor="middle" font-size="10" fill="#64748b">admin.html • qr_codes.html</text>
+            <rect x="966" y="348" width="250" height="104" rx="15" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+            <text x="1091" y="376" text-anchor="middle" font-size="12.4" font-weight="800" fill="#6a1b9a">Gemini API (External LLM)</text>
+            <text x="1091" y="397" text-anchor="middle" font-size="10" fill="#1e293b">Generation: MY / EN RAG Answer</text>
+            <text x="1091" y="416" text-anchor="middle" font-size="9.5" fill="#64748b">Key kept in Render env vars</text>
+            <text x="1091" y="434" text-anchor="middle" font-size="9.2" fill="#c62828">Timeout &amp; Quota (429) Guarded</text>
+          </g>
+
+          <g class="d-node" data-steps="6">
+            <rect x="966" y="474" width="250" height="114" rx="15" fill="#fff" stroke="#f9a825" stroke-width="2"/>
+            <text x="1091" y="504" text-anchor="middle" font-size="12.2" font-weight="800" fill="#8d5b00">Static Assets (/static)</text>
+            <text x="1091" y="527" text-anchor="middle" font-size="10.1" fill="#1e293b">Proxy /static/models/*.glb</text>
+            <text x="1091" y="546" text-anchor="middle" font-size="10.1" fill="#1e293b">/static/qr_codes/*.svg (17)</text>
+            <text x="1091" y="566" text-anchor="middle" font-size="9.7" fill="#64748b">admin.html &bull; qr_codes.html</text>
           </g>
 
           <!-- EDGES + PACKETS -->
-          <path id="be0" class="d-edge" data-steps="0" d="M 414 483 L 1040 483 L 1040 240" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
-          <circle class="d-packet" data-steps="0" r="5" fill="#2e7d32"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#be0"/></animateMotion></circle>
+          <path id="be0" class="d-edge" data-steps="0" d="M 208 592 L 208 644 L 1228 644 L 1228 108 L 1216 108" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="0" r="4.6" fill="#2e7d32"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#be0"/></animateMotion></circle>
 
-          <path id="be1" class="d-edge" data-steps="1,2,3,4" d="M 198 251 L 242 251" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
-          <circle class="d-packet" data-steps="1,2,3,4" r="4.5" fill="#0277bd"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be1"/></animateMotion></circle>
+          <path id="be1" class="d-edge" data-steps="1,2,3,4,5,6" d="M 190 261 L 230 261" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
+          <circle class="d-packet" data-steps="1,2,3,4,5,6" r="4.2" fill="#0277bd"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be1"/></animateMotion></circle>
 
-          <path id="be2" class="d-edge" data-steps="1" d="M 414 222 L 442 222 L 442 81 L 468 81" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
-          <circle class="d-packet" data-steps="1" r="4.5" fill="#2e7d32"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#be2"/></animateMotion></circle>
+          <path id="be2" class="d-edge" data-steps="1" d="M 396 220 L 420 220 L 420 64 L 446 64" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="1" r="4.2" fill="#2e7d32"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#be2"/></animateMotion></circle>
 
-          <path id="be3" class="d-edge" data-steps="1" d="M 744 81 L 944 81" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
-          <circle class="d-packet" data-steps="1" r="4.5" fill="#2e7d32"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#be3"/></animateMotion></circle>
+          <path id="be3" class="d-edge" data-steps="1" d="M 752 64 L 966 64" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="1" r="4.2" fill="#2e7d32"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be3"/></animateMotion></circle>
 
-          <path id="be4" class="d-edge" data-steps="2" d="M 414 251 L 442 251 L 442 219 L 468 219" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
-          <circle class="d-packet" data-steps="2" r="4.5" fill="#0277bd"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#be4"/></animateMotion></circle>
+          <path id="be4" class="d-edge" data-steps="2" d="M 396 244 L 428 244 L 428 172 L 446 172" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
+          <circle class="d-packet" data-steps="2" r="4.2" fill="#0277bd"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#be4"/></animateMotion></circle>
 
-          <path id="be5" class="d-edge" data-steps="2" d="M 744 210 L 944 210" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
-          <circle class="d-packet" data-steps="2" r="4.5" fill="#0277bd"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#be5"/></animateMotion></circle>
+          <path id="be5" class="d-edge" data-steps="2" d="M 752 156 L 966 156" fill="none" stroke="#0277bd" stroke-width="2.4" marker-end="url(#bB)"/>
+          <circle class="d-packet" data-steps="2" r="4.2" fill="#0277bd"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be5"/></animateMotion></circle>
 
-          <path id="be6" class="d-edge" data-steps="3,4" d="M 414 282 L 442 282 L 442 372 L 470 372" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#bO)"/>
-          <circle class="d-packet" data-steps="3,4" r="4.5" fill="#ef6c00"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be6"/></animateMotion></circle>
+          <path id="be6" class="d-edge" data-steps="2" d="M 752 198 L 902 198 L 902 232 L 966 232" fill="none" stroke="#ef6c00" stroke-width="2.3" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="2" r="4.2" fill="#ef6c00"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be6"/></animateMotion></circle>
 
-          <path id="be7" class="d-edge" data-steps="3" d="M 560 428 L 560 466" fill="none" stroke="#c62828" stroke-width="2.4" marker-end="url(#bR)"/>
-          <circle class="d-packet" data-steps="3" r="4.5" fill="#c62828"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#be7"/></animateMotion></circle>
+          <path id="be7" class="d-edge" data-steps="3" d="M 396 268 L 428 268 L 428 281 L 446 281" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="3" r="4.2" fill="#ef6c00"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#be7"/></animateMotion></circle>
 
-          <path id="be8" class="d-edge" data-steps="4" d="M 650 372 L 692 372" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
-          <circle class="d-packet" data-steps="4" r="4.5" fill="#2e7d32"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be8"/></animateMotion></circle>
+          <path id="be8" class="d-edge" data-steps="3" d="M 752 252 L 916 252 L 916 124 L 966 124" fill="none" stroke="#2e7d32" stroke-width="2.3" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="3" r="4.2" fill="#2e7d32"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#be8"/></animateMotion></circle>
 
-          <path id="be9" class="d-edge" data-steps="4" d="M 904 342 L 944 342" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#bO)"/>
-          <circle class="d-packet" data-steps="4" r="4.5" fill="#ef6c00"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#be9"/></animateMotion></circle>
+          <path id="be9" class="d-edge" data-steps="4" d="M 396 292 L 428 292 L 428 390 L 446 390" fill="none" stroke="#6a1b9a" stroke-width="2.4" marker-end="url(#bP)"/>
+          <circle class="d-packet" data-steps="4" r="4.2" fill="#6a1b9a"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be9"/></animateMotion></circle>
 
-          <path id="be10" class="d-edge" data-steps="4" d="M 904 322 L 924 322 L 924 226 L 944 226" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
-          <circle class="d-packet" data-steps="4" r="4.5" fill="#2e7d32"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#be10"/></animateMotion></circle>
+          <path id="be10" class="d-edge" data-steps="4" d="M 752 356 L 928 356 L 928 102 L 966 102" fill="none" stroke="#2e7d32" stroke-width="2.2" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="4" r="4.1" fill="#2e7d32"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#be10"/></animateMotion></circle>
+
+          <path id="be11" class="d-edge" data-steps="4" d="M 752 378 L 966 378" fill="none" stroke="#6a1b9a" stroke-width="2.5" marker-end="url(#bP)"/>
+          <circle class="d-packet" data-steps="4" r="4.4" fill="#6a1b9a"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#be11"/></animateMotion></circle>
+
+          <path id="be11b" class="d-edge" data-steps="4" d="M 752 423 L 780 423" fill="none" stroke="#ef6c00" stroke-width="2.2" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="4" r="3.8" fill="#ef6c00"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be11b"/></animateMotion></circle>
+
+          <path id="be12" class="d-edge" data-steps="5,6" d="M 396 312 L 418 312 L 418 502 L 448 502" fill="none" stroke="#ef6c00" stroke-width="2.4" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="5,6" r="4.2" fill="#ef6c00"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#be12"/></animateMotion></circle>
+
+          <path id="be13" class="d-edge" data-steps="5" d="M 538 548 L 538 570" fill="none" stroke="#c62828" stroke-width="2.4" marker-end="url(#bR)"/>
+          <circle class="d-packet" data-steps="5" r="4.2" fill="#c62828"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be13"/></animateMotion></circle>
+
+          <path id="be14" class="d-edge" data-steps="6" d="M 628 502 L 666 502" fill="none" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="6" r="4.2" fill="#2e7d32"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#be14"/></animateMotion></circle>
+
+          <path id="be15" class="d-edge" data-steps="6" d="M 896 480 L 944 480 L 944 82 L 966 82" fill="none" stroke="#2e7d32" stroke-width="2.3" marker-end="url(#bG)"/>
+          <circle class="d-packet" data-steps="6" r="4.2" fill="#2e7d32"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#be15"/></animateMotion></circle>
+
+          <path id="be16" class="d-edge" data-steps="6" d="M 896 506 L 954 506 L 954 272 L 966 272" fill="none" stroke="#ef6c00" stroke-width="2.3" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="6" r="4.2" fill="#ef6c00"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#be16"/></animateMotion></circle>
+
+          <path id="be17" class="d-edge" data-steps="6" d="M 896 534 L 966 534" fill="none" stroke="#ef6c00" stroke-width="2.3" marker-end="url(#bO)"/>
+          <circle class="d-packet" data-steps="6" r="4.2" fill="#ef6c00"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#be17"/></animateMotion></circle>
         </svg>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. VIVA / PRESENTATION Q&A NOTES                                    -->
+    <!-- =================================================================== -->
+    <section class="diagram-card" data-tab="qa">
+      <div class="card-header">
+        <h2>4. Viva / Presentation Q&amp;A Notes (Architectural Choices &amp; Trade-offs)</h2>
+        <div class="card-meta">
+          <span id="qa-counter">Showing 12 / 12</span>
+        </div>
+      </div>
+
+      <div class="qa-filter-bar" id="qa-filters">
+        <button class="qa-pill active" onclick="filterQa('all', this)">All (12)</button>
+        <button class="qa-pill" onclick="filterQa('rag', this)">RAG &amp; LLM (4)</button>
+        <button class="qa-pill" onclick="filterQa('ai', this)">AI Identify, Offline &amp; Camera (3)</button>
+        <button class="qa-pill" onclick="filterQa('scale', this)">Scale &amp; Future (1)</button>
+        <button class="qa-pill" onclick="filterQa('sec', this)">Reliability, Quota &amp; Security (4)</button>
+      </div>
+
+      <div class="qa-reminders">
+        <strong class="title">ပြောနေရင်း စကားမမှားအောင် အမြန်မှတ်ရန် (၃) ချက်</strong>
+        <ul>
+          <li>&ldquo;LLM မပါဘူး&rdquo; လို့ အလုံးစုံ မပြောဘဲ &rarr; <strong>Local LLM မပါဘူး၊ Chatbot မှာ External Gemini API LLM သုံးထားတယ် (Identify မှာ LLM မပါဘူး)</strong> လို့ ခွဲပြောပါ။</li>
+          <li><strong>Embeddings</strong> = ဆင်တူတဲ့အပင်ကို ရှာဖို့ (Retrieval) &bull; <strong>Gemini LLM</strong> = မြန်မာ-အင်္ဂလိပ် အဖြေစာသား ပြန်ရေးဖို့ (Generation) လို့ ခွဲပြောပါ။</li>
+          <li>ChromaDB / GPU မသုံးထားဘဲ &rarr; Render Free Tier နဲ့ ကိုက်အောင် <span class="qa-code">numpy</span> cosine similarity + CPU-friendly ONNX model သုံးထားတယ်လို့ ဖြေပါ။</li>
+        </ul>
+      </div>
+
+      <div class="qa-grid" id="qa-grid">
+        <article class="qa-item" data-cat="rag">
+          <div class="qa-head">
+            <span class="qa-badge badge-rag">RAG &amp; LLM</span>
+            <span class="qa-note">Q1</span>
+          </div>
+          <h3 class="qa-q">RAG ဆိုတာ ဘာလဲ? ရိုးရိုး Gemini / ChatGPT နဲ့ ဘာကွာလဲ?</h3>
+          <p class="qa-a">&ldquo;ရိုးရိုး Chatbot က general knowledge ပေါ်ပဲ မူတည်ဖြေတာမို့ ကန်တော်ကြီးဥယျာဉ်ထဲက တိကျတဲ့အပင်ဒေတာတွေ မသိတာ၊ မှန်းဖြေတာ ဖြစ်တတ်ပါတယ်။ <strong>RAG (Retrieval-Augmented Generation)</strong> ကတော့ မေးခွန်းမေးလိုက်တာနဲ့ MongoDB Atlas ထဲက သက်ဆိုင်ရာ အပင်ဒေတာကို အရင် <strong>Retrieval</strong> လုပ်ရှာပြီးမှ အဲဒီဒေတာနဲ့တွဲပြီး Gemini ဆီ ပို့ဖြေခိုင်းတာဖြစ်လို့ အဖြေက ဥယျာဉ်ဒေတာအပေါ် ပိုအခြေခံပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="rag">
+          <div class="qa-head">
+            <span class="qa-badge badge-rag">RAG &amp; LLM</span>
+            <span class="qa-note">Q2</span>
+          </div>
+          <h3 class="qa-q">ဒီ Project ထဲမှာ LLM ပါလား? Embeddings နဲ့ LLM က ဘာကွာလဲ?</h3>
+          <p class="qa-a">&ldquo;Chatbot (<span class="qa-code">/api/v1/chat</span>) မှာ <strong>External Cloud LLM</strong> အဖြစ် Gemini API ပါပါတယ်။ <strong>Local LLM</strong> ကိုတော့ Server ပေါ်မှာ မတင်ထားပါဘူး။ <strong>Embeddings</strong> က မေးခွန်းနဲ့ အပင်စာသားတွေကို ကိန်းဂဏန်း vector ပြောင်းပြီး အနီးစပ်ဆုံးအပင်ကို ရှာဖို့ (Retrieval) ပဲ သုံးတာပါ။ မြန်မာ-အင်္ဂလိပ် စာသားအဖြေကို သဘာဝကျကျ ပြန်ရေးထုတ်ပေးတာ (Generation) က <strong>Gemini LLM</strong> ပါ။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="rag">
+          <div class="qa-head">
+            <span class="qa-badge badge-rag">RAG &amp; LLM</span>
+            <span class="qa-note">Q3</span>
+          </div>
+          <h3 class="qa-q">ဘာကြောင့် Local LLM (Llama စသဖြင့်) မသုံးဘဲ API LLM (Gemini) ကို ရွေးထားတာလဲ?</h3>
+          <p class="qa-a">&ldquo;စက်က 8 GB RAM (GPU မပါ) ဖြစ်ပြီး Hosting ကလည်း Render Free Tier ဖြစ်လို့ GB ချီတဲ့ Local LLM ကို Host လုပ်ရင် RAM မနိုင်တာ၊ CPU ပေါ်မှာ အဖြေထွက်နှေးတာ ဖြစ်တတ်ပါတယ်။ Small Local Model အများစုက မြန်မာစာ သဒ္ဒါ/စာလုံးပေါင်းမှာ အားနည်းတတ်လို့၊ မြန်မာ-အင်္ဂလိပ် အဖြေပိုမှန်ပြီး Server ဝန်မပိအောင် Gemini API ကို ချိတ်သုံးထားတာပါ။ (Local LLM က Offline Chatbot ဒါမှမဟုတ် လျှို့ဝှက်ဒေတာအတွက် ပိုသင့်တော်ပါတယ်။)&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="rag">
+          <div class="qa-head">
+            <span class="qa-badge badge-rag">RAG &amp; LLM</span>
+            <span class="qa-note">Q4</span>
+          </div>
+          <h3 class="qa-q">ChromaDB / Pinecone လို Vector Database ဘာကြောင့် မသုံးတာလဲ?</h3>
+          <p class="qa-a">&ldquo;Render Free Tier က restart ဖြစ်ရင် local disk ပေါ်က ဖိုင်တွေ ပျောက်သွားတတ်လို့ file-based Vector DB သုံးရင် ပြန်တည်ဆောက်နေရတတ်ပါတယ်။ လက်ရှိ ဥယျာဉ်ဒေတာကလည်း <strong>5 Zones &bull; 17 Plants</strong> ပဲ ရှိသေးတာမို့ MongoDB / <span class="qa-code">seed_data.json</span> အပေါ်မှာ <span class="qa-code">numpy</span> cosine similarity နဲ့ တိုက်ရိုက်ရှာတာက ပိုပေါ့ပါးပြီး ဖိုင်ပျောက်မှာလည်း မစိုးရိမ်ရပါဘူး။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="scale">
+          <div class="qa-head">
+            <span class="qa-badge badge-scale">Scale &amp; Future</span>
+            <span class="qa-note">Q5</span>
+          </div>
+          <h3 class="qa-q">နောက်ပိုင်း အပင်တွေ ရာချီ / ထောင်ချီ ပိုများလာခဲ့ရင် ဘယ်လို Scale လုပ်မလဲ?</h3>
+          <p class="qa-a">&ldquo;အပင်ရာဂဏန်းကနေ ထောင်ဂဏန်း အစောပိုင်းအထိက <span class="qa-code">numpy</span> cosine similarity နဲ့ Memory နည်းနည်း (ဥပမာ 768-dim <span class="qa-code">float32</span> ဆို တစ်ပင် ~3 KB၊ အပင် 1,000 လောက်မှ ~3 MB) နဲ့ ဆက်သုံးနိုင်ပါသေးတယ်။ Vector သောင်းဂဏန်းဝန်းကျင် ဖြစ်လာရင်တော့ Vector DB အသစ်ထပ်မချိတ်ဘဲ လက်ရှိ <strong>MongoDB Atlas ရဲ့ Atlas Vector Search</strong> ကို ပြောင်းသုံးမှာပါ။ Backend Retrieval layer ပဲ ပြင်ရလို့ Flutter App မပြောင်းရသလို <span class="qa-code">/admin</span> incremental embedding၊ pagination (<span class="qa-code">page_size=100</span> ကျော်ရင်) နဲ့ lazy <span class="qa-code">.glb</span> cache တွေ တွဲထည့်သွားလို့ ရပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="ai">
+          <div class="qa-head">
+            <span class="qa-badge badge-ai">AI Identify</span>
+            <span class="qa-note">Q6</span>
+          </div>
+          <h3 class="qa-q">ဓာတ်ပုံကနေ အပင်ရှာတဲ့ (<span class="qa-code">/api/v1/identify</span>) မှာရော LLM ပါလား?</h3>
+          <p class="qa-a">&ldquo;အဲဒီအပိုင်းမှာ LLM မပါပါဘူး။ <span class="qa-code">plant_embedder.onnx</span> (<span class="qa-code">onnxruntime</span>) နဲ့ <span class="qa-code">pillow</span>, <span class="qa-code">numpy</span> ကိုသုံးပြီး ပုံကို embedding ပြောင်းကာ cosine similarity နဲ့ အကိုက်ညီဆုံးအပင်ကို ရှာပေးတာပါ။ Lightweight ဖြစ်လို့ GPU မလိုဘဲ Backend CPU ပေါ်မှာတင် Run နိုင်ပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="ai">
+          <div class="qa-head">
+            <span class="qa-badge badge-ai">Offline PWA</span>
+            <span class="qa-note">Q7</span>
+          </div>
+          <h3 class="qa-q">အင်တာနက်မရှိရင် (Offline) ဘယ်အပိုင်းတွေ ရပြီး ဘယ်ဟာတွေ Online လိုလဲ?</h3>
+          <p class="qa-a">&ldquo;<strong>Offline ရတာတွေ</strong>က QR Scan၊ Search &amp; Filter၊ Zone Map၊ Seeded အပင်အချက်အလက် (<strong>5 Zones &bull; 17 Plants</strong>) နဲ့ bundled <span class="qa-code">.glb</span> 3D model တွေပါ (<span class="qa-code">sw.js</span> + <span class="qa-code">--no-web-resources-cdn</span> local CanvasKit သုံးထားလို့ပါ)။ <strong>Online လိုတာတွေ</strong>ကတော့ AI Plant Identify (<span class="qa-code">/identify</span>)၊ RAG Chatbot (<span class="qa-code">/chat</span>)၊ Delta Sync (<span class="qa-code">/sync</span>) နဲ့ Admin Portal (<span class="qa-code">/admin</span>) တို့ ဖြစ်ပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="ai">
+          <div class="qa-head">
+            <span class="qa-badge badge-ai">Web Camera</span>
+            <span class="qa-note">Q8</span>
+          </div>
+          <h3 class="qa-q">iPhone / Browser ပေါ်မှာ Camera permission မရရင် ဘယ်လို ဖြေရှင်းထားလဲ?</h3>
+          <p class="qa-a">&ldquo;Web Camera API (<span class="qa-code">getUserMedia</span>) အတွက် Vercel (HTTPS) သုံးထားပါတယ်။ Telegram / Messenger လို In-App Browser တွေက ကင်မရာပိတ်ထားတတ်လို့ Safari သို့မဟုတ် Chrome အစစ်နဲ့ ဖွင့်ရပါမယ်။ Permission မရတဲ့အခြေအနေမှာလည်း App မပျက်ဘဲ <strong>QR ဓာတ်ပုံထည့်ရန်</strong>၊ <strong>ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ရန်</strong> နဲ့ <strong>Identify Plant (AI)</strong> Fallback option တွေကို သုံးနိုင်အောင် ထည့်ပေးထားပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="sec">
+          <div class="qa-head">
+            <span class="qa-badge badge-sec">Hallucination</span>
+            <span class="qa-note">Q9</span>
+          </div>
+          <h3 class="qa-q">Gemini က မှားဖြေတာ (Hallucination) သို့မဟုတ် မရှိတဲ့အပင် မေးရင် ဘယ်လိုထိန်းလဲ?</h3>
+          <p class="qa-a">&ldquo;RAG pipeline ထဲမှာ retrieved context ပေါ် အခြေခံပြီးပဲ ဖြေဖို့ prompt instruction နဲ့ ထိန်းထားပါတယ်။ အဲဒီနည်းက မှန်းဖြေတာကို လျှော့ချပေးနိုင်ပေမဲ့ အရေးကြီးတဲ့ ဆေးဖက်ဝင်အသုံးမျိုးဆိုရင် Plant Detail စာမျက်နှာက verified DB အချက်အလက်ကိုပါ တွဲကြည့်နိုင်အောင် ထားထားပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="sec">
+          <div class="qa-head">
+            <span class="qa-badge badge-sec">Timeout Fix</span>
+            <span class="qa-note">Q10</span>
+          </div>
+          <h3 class="qa-q">DB ထဲ မပါတာမေးရင် &ldquo;server တုံ့ပြန်ချိန် ကျော်သွားပါပြီ&rdquo; ဘာကြောင့် တက်တတ်လဲ?</h3>
+          <p class="qa-a">&ldquo;Similarity score နည်းနေတာတောင် Gemini LLM ဆီ ဆက်ခေါ်တာ၊ <span class="qa-code">429</span> retry loop ကြာနေတာ၊ Render Cold Start ဖြစ်တာ သို့မဟုတ် Flutter <span class="qa-code">Dio</span> timeout က Backend ထက် တိုနေတာကြောင့် ဖြစ်တတ်ပါတယ်။ Cosine similarity threshold အောက်ဆိုရင် <strong>Gemini မခေါ်ဘဲ fast fallback return ပြန်</strong>ပြီး Backend timeout ထက် Flutter timeout ကို ပိုထားရင် ၁ စက္ကန့်မပြည့်ခင် တိကျတဲ့အဖြေ ပြန်ရပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="sec">
+          <div class="qa-head">
+            <span class="qa-badge badge-sec">API Quota</span>
+            <span class="qa-note">Q11</span>
+          </div>
+          <h3 class="qa-q">API Quota ပြည့်သွားရင် (429 Error) / အင်တာနက်ပြတ်ရင် App ရပ်သွားမလား?</h3>
+          <p class="qa-a">&ldquo;မရပ်သွားပါဘူး။ Google AI Studio Free Tier မှာ request limit (ဥပမာ စမ်းသပ်ချိန် <span class="qa-code">gemini-3.8-flash</span> မှာ 20 req/day) ပြည့်သွားရင် Chatbot (<span class="qa-code">/chat</span>) တစ်ခုပဲ ယာယီသုံးမရဘဲ QR Scan၊ Search၊ Zone Map နဲ့ Bundled 3D viewer တို့ ဆက်သုံးနိုင်ပါတယ်။ Production အဆင့်ဆိုရင် Paid tier၊ rate limiting၊ response cache နဲ့ DB search fallback တွေ ထပ်ထည့်သင့်ပါတယ်။&rdquo;</p>
+        </article>
+
+        <article class="qa-item" data-cat="sec">
+          <div class="qa-head">
+            <span class="qa-badge badge-sec">Security</span>
+            <span class="qa-note">Q12</span>
+          </div>
+          <h3 class="qa-q">Google API ဆီ ဒေတာပို့ရတဲ့အတွက် Privacy / Security ပြဿနာ ရှိလား?</h3>
+          <p class="qa-a">&ldquo;ပို့တဲ့ဒေတာတွေက public botanical data နဲ့ အပင်မေးခွန်းတွေပဲ ဖြစ်လို့ personal သို့မဟုတ် လျှို့ဝှက်ဒေတာ မပါဝင်ပါဘူး။ <span class="qa-code">GEMINI_API_KEY</span> ကို Frontend / Flutter ထဲ မထားဘဲ Render Backend environment variable မှာပဲ သိမ်းပြီး Admin write endpoints တွေကို <span class="qa-code">X-API-Key</span> နဲ့ ကာကွယ်ထားပါတယ်။&rdquo;</p>
+        </article>
       </div>
     </section>
   </main>
@@ -693,95 +1201,194 @@
         svgId: 'svg-arch',
         barId: 'arch-steps',
         descId: 'arch-desc',
+        counterId: 'arch-counter',
         step: 0,
         descriptions: [
-          'Cold Start: SeedLoader loads 4 zones & 16 species offline (0ms)',
-          'QR Scan / Photo: QrScannerCubit validates & reads LocalCache',
-          '3D Viewer: ModelCacheService loads bundled .glb into ModelViewerCard',
-          'Delta Sync: SyncCubit calls /api/v1/sync & updates from MongoDB',
-          'Admin Portal: /admin authenticates X-API-Key & saves .glb + MongoDB',
-          'QR Signage: /qr-codes serves 16 printable SVG QR labels'
+          'Cold Start & PWA: sw.js caches CanvasKit/model-viewer & SeedLoader loads 5 Zones / 17 Plants offline.',
+          'QR Scan / Photo: QrScannerCubit validates codes & reads plant records straight from LocalCache.',
+          'AI Plant Identify (No LLM): Photo uploaded to POST /api/v1/identify (plant_embedder.onnx + cosine similarity).',
+          'RAG Chatbot (External LLM): Embeddings retrieve MongoDB Atlas context -> threshold guard -> Gemini API generation.',
+          '3D .glb Viewer: ModelCacheService loads bundled assets/models/*.glb offline or GridFS online.',
+          'Delta Sync & GridFS: SyncCubit calls POST /api/v1/sync for changes, deleted IDs & GridFS .glb links.',
+          'Admin & QR Signage: /admin (X-API-Key, Visual Hotspot Editor) writes Atlas + GridFS; /qr-codes prints 17 SVGs.'
         ]
       },
       ui: {
         svgId: 'svg-ui',
         barId: 'ui-steps',
         descId: 'ui-desc',
+        counterId: 'ui-counter',
         step: 0,
         descriptions: [
-          'HomeScreen: Featured plants, MY/EN toggle, Sync & Offline banner',
-          'QR Flow: Camera / Photo / Manual -> PlantDetailScreen (or Invalid Dialog)',
-          'Search Flow: Query + Zone/Family chips -> PlantDetailScreen',
-          'Zone Map Flow: Tap Map Marker -> Zone Sheet -> Filtered SearchScreen',
-          'PlantDetailScreen: 360° 3D Viewer, Hotspots, Uses & Scannable QR'
+          'HomeScreen: 5 Featured zone cards (incl. Cherry Zone), MY/EN toggle, Sync & Offline banner.',
+          'QR Flow: Camera / Photo / Manual -> PlantDetailScreen (camera denied shows single clean fallback view).',
+          'AI Identify Flow: From Home or QrScanner AI button -> photo -> ONNX match -> PlantDetailScreen.',
+          'Search Flow: MY/EN/Scientific query + 5 Zone / Family chips across 17 plants -> PlantDetailScreen.',
+          'Zone Map Flow: Interactive markers & directions across 5 zones -> filtered SearchScreen(zoneId).',
+          'Chatbot Flow: Ask Gemini RAG questions in MY/EN -> formatted lists or fast out-of-scope fallback.',
+          'PlantDetailScreen: 360° 3D viewer, synced hotspots, uses, QR card & Zone Pill back to SearchScreen.'
         ]
       },
       be: {
         svgId: 'svg-be',
         barId: 'be-steps',
         descId: 'be-desc',
+        counterId: 'be-counter',
         step: 0,
         descriptions: [
-          'Startup: FastAPI connects to MongoDB (Beanie ODM) & seeds 16 species',
-          'Public GET: /plants, /plants/qr/{code}, /zones query MongoDB',
-          'Delta Sync: POST /api/v1/sync returns changed plants & deleted IDs',
-          'Auth Guard: Missing/invalid X-API-Key returns 401 Unauthorized',
-          'Admin Write: Valid key updates MongoDB & saves <= 5 MB .glb to /static'
+          'Startup Lifespan: FastAPI connects to MongoDB Atlas (Beanie ODM) & seeds 5 Zones + 17 Plants.',
+          'Public GET: /plants, /plants/qr/{code} & /zones query Atlas (missing QR returns 404).',
+          'Delta Sync & GridFS: POST /api/v1/sync returns updated plants, deleted IDs & GridFS model URLs.',
+          'AI Identify (No LLM): POST /api/v1/identify runs onnxruntime + pillow + numpy + cosine similarity.',
+          'RAG Chatbot: Retrieval via embeddings -> score < threshold fast fallback OR grounded call to Gemini API.',
+          'Auth Guard: Missing or invalid X-API-Key header on write endpoints returns 401 Unauthorized.',
+          'Admin CRUD & .glb: Saves plants/hotspots to Atlas, stores <= 5 MB .glb persistently in GridFS & serves /static.'
         ]
       }
     };
 
-    let paused = false;
+    let activeTab = 'all';
+    let autoPlay = false;
+    let flowFrozen = false;
+    let autoTimer = null;
 
     function applyStep(key) {
       const cfg = CONFIG[key];
       const svg = document.getElementById(cfg.svgId);
       const bar = document.getElementById(cfg.barId);
       const desc = document.getElementById(cfg.descId);
+      const counter = document.getElementById(cfg.counterId);
 
       bar.querySelectorAll('.step-pill').forEach((btn, idx) => {
         btn.classList.toggle('active', idx === cfg.step);
       });
       desc.textContent = cfg.descriptions[cfg.step];
+      counter.textContent = `Step ${cfg.step + 1} / ${cfg.descriptions.length}`;
 
       svg.querySelectorAll('.d-node, .d-edge, .d-packet').forEach(el => {
-        const steps = (el.dataset.steps || '').split(',').map(Number);
+        const steps = (el.dataset.steps || '').split(',').filter(Boolean).map(Number);
         el.classList.toggle('is-active', steps.includes(cfg.step));
       });
     }
 
-    function setStep(key, index) {
-      CONFIG[key].step = index;
-      applyStep(key);
+    function targetKeys() {
+      if (activeTab === 'architecture') return ['arch'];
+      if (activeTab === 'ui') return ['ui'];
+      if (activeTab === 'backend') return ['be'];
+      if (activeTab === 'qa') return [];
+      return ['arch', 'ui', 'be'];
     }
 
-    Object.keys(CONFIG).forEach(applyStep);
+    function restartAutoTimer() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      const keys = targetKeys();
+      if (!autoPlay || !keys.length) return;
+      autoTimer = setInterval(() => {
+        keys.forEach(k => stepDelta(k, 1, false));
+      }, 3200);
+    }
 
-    setInterval(() => {
-      if (paused) return;
-      Object.keys(CONFIG).forEach(key => {
-        const cfg = CONFIG[key];
-        cfg.step = (cfg.step + 1) % cfg.descriptions.length;
-        applyStep(key);
-      });
-    }, 2600);
+    function setStep(key, index) {
+      const max = CONFIG[key].descriptions.length;
+      CONFIG[key].step = ((index % max) + max) % max;
+      applyStep(key);
+      restartAutoTimer();
+    }
+
+    function stepDelta(key, delta, resetTimer = true) {
+      const max = CONFIG[key].descriptions.length;
+      CONFIG[key].step = ((CONFIG[key].step + delta) % max + max) % max;
+      applyStep(key);
+      if (resetTimer) restartAutoTimer();
+    }
 
     function showTab(tab, btn) {
+      activeTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       document.querySelectorAll('.diagram-card').forEach(card => {
         card.classList.toggle('hidden', tab !== 'all' && card.dataset.tab !== tab);
       });
+      restartAutoTimer();
     }
 
-    function toggleAnimation() {
-      paused = document.body.classList.toggle('paused');
-      document.getElementById('animToggle').textContent = paused ? 'Resume' : 'Pause';
+    function filterQa(cat, btn) {
+      document.querySelectorAll('.qa-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const items = document.querySelectorAll('#qa-grid .qa-item');
+      let shown = 0;
+      items.forEach(item => {
+        const match = cat === 'all' || item.dataset.cat === cat;
+        item.classList.toggle('qa-hidden', !match);
+        if (match) shown++;
+      });
+      document.getElementById('qa-counter').textContent = `Showing ${shown} / ${items.length}`;
+    }
+
+    function toggleAutoPlay() {
+      autoPlay = !autoPlay;
+      const btn = document.getElementById('autoToggle');
+      btn.textContent = autoPlay ? 'Auto-Step: On' : 'Auto-Step: Off';
+      btn.classList.toggle('on', autoPlay);
+      restartAutoTimer();
+    }
+
+    function toggleFlow() {
+      flowFrozen = document.body.classList.toggle('flow-frozen');
+      const btn = document.getElementById('flowToggle');
+      btn.textContent = flowFrozen ? 'Resume Flow' : 'Freeze Flow';
+      btn.classList.toggle('on', flowFrozen);
       document.querySelectorAll('svg').forEach(svg => {
-        if (paused) svg.pauseAnimations();
+        if (flowFrozen) svg.pauseAnimations();
         else svg.unpauseAnimations();
       });
     }
+
+    // Initialize diagrams & clickable nodes
+    Object.keys(CONFIG).forEach(key => {
+      applyStep(key);
+      const svg = document.getElementById(CONFIG[key].svgId);
+      svg.querySelectorAll('.d-node').forEach(node => {
+        node.addEventListener('click', () => {
+          const steps = (node.dataset.steps || '').split(',').filter(Boolean).map(Number);
+          if (steps.length) setStep(key, steps[0]);
+        });
+      });
+    });
+
+    // Keyboard presenter shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight') {
+        const keys = targetKeys();
+        if (!keys.length) return;
+        e.preventDefault();
+        keys.forEach(k => stepDelta(k, 1, false));
+        restartAutoTimer();
+      } else if (e.key === 'ArrowLeft') {
+        const keys = targetKeys();
+        if (!keys.length) return;
+        e.preventDefault();
+        keys.forEach(k => stepDelta(k, -1, false));
+        restartAutoTimer();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        toggleAutoPlay();
+      } else if (e.key === '0') {
+        showTab('all', document.querySelector('[data-tab-btn="all"]'));
+      } else if (e.key === '1') {
+        showTab('architecture', document.querySelector('[data-tab-btn="architecture"]'));
+      } else if (e.key === '2') {
+        showTab('ui', document.querySelector('[data-tab-btn="ui"]'));
+      } else if (e.key === '3') {
+        showTab('backend', document.querySelector('[data-tab-btn="backend"]'));
+      } else if (e.key === '4') {
+        showTab('qa', document.querySelector('[data-tab-btn="qa"]'));
+      }
+    });
   </script>
 </body>
 </html>
