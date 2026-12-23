@@ -1,5 +1,5 @@
 // Kandawgyi Botanical Field Guide - Custom Offline-First PWA Service Worker
-const CACHE_NAME = 'kandawgyi-pwa-v1';
+const CACHE_NAME = 'kandawgyi-pwa-v2';
 
 // Core App Shell, CanvasKit, local 3D viewer, bundled seed data & .glb models
 const PRECACHE_URLS = [
@@ -28,6 +28,11 @@ const PRECACHE_URLS = [
   './assets/AssetManifest.bin.json',
   './assets/FontManifest.json',
   './assets/fonts/MaterialIcons-Regular.otf',
+  './assets/fonts/fallback/Roboto-Regular.ttf',
+  './assets/assets/fonts/NotoSans-Regular.ttf',
+  './assets/assets/fonts/NotoSans-Bold.ttf',
+  './assets/assets/fonts/NotoSansMyanmar-Regular.ttf',
+  './assets/assets/fonts/NotoSansMyanmar-Bold.ttf',
   './assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
   './assets/shaders/ink_sparkle.frag',
   './assets/shaders/stretch_effect.frag',

@@ -24,6 +24,8 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       splashFactory: InkSparkle.splashFactory,
+      fontFamily: 'NotoSans',
+      fontFamilyFallback: const ['NotoSansMyanmar'],
     );
 
     return base.copyWith(

@@ -612,7 +612,7 @@
       "zone_id": "rose",
       "zone_name_my": "နှင်းဆီဥယျာဉ်",
       "zone_name_en": "Rose Garden",
-      "description_my": "ဝါနှင့် ပန်းရောင်ရောစပ်သော ပန်းပွင့်ကြီးများ ထွက်ရှိသည့် နှင်းဆီမျိုးစိတ်။",
+      "description_my": "အဝါနှင့် ပန်းရောင်ရောစပ်သော ပန်းပွင့်ကြီးများ ထွက်ရှိသည့် နှင်းဆီမျိုးစိတ်။",
       "description_en": "A famous hybrid tea rose with cream and pink blended blooms.",
       "medicinal_uses_my": "ပန်းရနံ့ကို စိတ်အပန်းပြေစေရန် ဥယျာဉ်အတွင်း ခံစားနိုင်သည်။",
       "medicinal_uses_en": "The fragrance is enjoyed for relaxation in the garden.",
@@ -639,7 +639,7 @@
       ],
       "id": "6b2012de97d6a0fb94f89b8d",
       "created_at": "2026-12-14T16:01:33.179000",
-      "updated_at": "2026-12-19T09:15:22.082000",
+      "updated_at": "2026-12-23T03:45:01.466000",
       "is_deleted": false
     },
     {

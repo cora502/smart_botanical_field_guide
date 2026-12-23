@@ -17,7 +17,7 @@ import 'services/plant_api_service.dart';
 import 'ui/app.dart';
 
 /// အက်ပလီကေးရှင်း စတင်ရာ Entry Point။
-///
+
 /// ဤနေရာတွင် Service များ၊ Repository နှင့် BLoC/Cubit များကို
 /// တစ်ကြိမ်သာ ဖန်တီးပြီး Widget Tree အနှံ့ ပံ့ပိုးပေးသည်။
 Future<void> main() async {
