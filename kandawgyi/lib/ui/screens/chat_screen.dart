@@ -350,7 +350,9 @@ class _MessageBubble extends StatelessWidget {
                   context.tr('ဇုန်မြေပုံတွင် ကြည့်ရန်', 'View on Zone Map'),
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'NotoSans',
+                    fontFamilyFallback: ['NotoSansMyanmar'],
                     color: AppColors.primary,
                   ),
                 ),

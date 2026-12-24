@@ -289,7 +289,9 @@ class _FilterChip extends StatelessWidget {
         labelStyle: TextStyle(
           color: selected ? Colors.white : AppColors.textPrimary,
           fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'NotoSans',
+          fontFamilyFallback: const ['NotoSansMyanmar'],
         ),
         side: BorderSide(
           color: selected ? AppColors.primary : AppColors.divider,

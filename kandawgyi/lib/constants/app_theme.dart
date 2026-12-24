@@ -6,6 +6,9 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
+  static const String _fontFamily = 'NotoSans';
+  static const List<String> _fontFamilyFallback = ['NotoSansMyanmar'];
+
   static ThemeData get light {
     final colorScheme =
         ColorScheme.fromSeed(
@@ -24,8 +27,8 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       splashFactory: InkSparkle.splashFactory,
-      fontFamily: 'NotoSans',
-      fontFamilyFallback: const ['NotoSansMyanmar'],
+      fontFamily: _fontFamily,
+      fontFamilyFallback: _fontFamilyFallback,
     );
 
     return base.copyWith(
@@ -79,7 +82,16 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
         side: const BorderSide(color: AppColors.divider),
-        labelStyle: const TextStyle(fontWeight: FontWeight.w500),
+        labelStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontFamilyFallback: _fontFamilyFallback,
+          fontWeight: FontWeight.w400,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontFamilyFallback: _fontFamilyFallback,
+          fontWeight: FontWeight.w400,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -95,7 +107,12 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.surfaceMuted,
         labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          const TextStyle(
+            fontFamily: _fontFamily,
+            fontFamilyFallback: _fontFamilyFallback,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

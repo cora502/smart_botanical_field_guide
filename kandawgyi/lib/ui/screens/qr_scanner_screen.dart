@@ -42,11 +42,18 @@ class _QrScannerViewState extends State<_QrScannerView>
   bool _handlingResult = false;
   bool _analyzingImage = false;
   bool _hasCameraError = false;
+  MobileScannerErrorCode? _cameraErrorCode;
+  String? _cameraErrorMessage;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) {
+      MobileScannerPlatform.instance
+        ..setWebBarcodeReader(WebBarcodeReader.zxingJs)
+        ..setBarcodeLibraryScriptUrl('js/zxing-library.min.js');
+    }
     _controller = MobileScannerController(
       detectionSpeed: DetectionSpeed.noDuplicates,
       formats: const [BarcodeFormat.qrCode],
@@ -78,9 +85,26 @@ class _QrScannerViewState extends State<_QrScannerView>
   Future<void> _startCamera() async {
     try {
       await _controller.start();
-    } catch (_) {
+    } on MobileScannerException catch (error, stackTrace) {
+      debugPrint(
+        'Camera start failed (${error.errorCode.name}): '
+        '${error.errorDetails?.message ?? error}\n$stackTrace',
+      );
+      if (mounted) {
+        setState(() {
+          _hasCameraError = true;
+          _cameraErrorCode = error.errorCode;
+          _cameraErrorMessage = error.errorDetails?.message;
+        });
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Camera start failed: $error\n$stackTrace');
       if (mounted && !_hasCameraError) {
-        setState(() => _hasCameraError = true);
+        setState(() {
+          _hasCameraError = true;
+          _cameraErrorCode = MobileScannerErrorCode.genericError;
+          _cameraErrorMessage = error.toString();
+        });
       }
     }
   }
@@ -92,15 +116,19 @@ class _QrScannerViewState extends State<_QrScannerView>
 
   Future<void> _retryCamera() async {
     if (!mounted) return;
-    setState(() => _hasCameraError = false);
+    setState(() {
+      _hasCameraError = false;
+      _cameraErrorCode = null;
+      _cameraErrorMessage = null;
+    });
     await _startCamera();
   }
 
   Future<void> _stopCamera() async {
     try {
       await _controller.stop();
-    } catch (_) {
-      // ပိတ်ပြီးသားဖြစ်ပါက ဘာမှ မလုပ်ပါ။
+    } catch (error) {
+      debugPrint('Camera stop ignored: $error');
     }
   }
 
@@ -296,6 +324,7 @@ class _QrScannerViewState extends State<_QrScannerView>
       setState(() => _analyzingImage = false);
 
       if (rawValue != null && rawValue.isNotEmpty) {
+        debugPrint('QR image decoded raw value: $rawValue');
         await cubit.handleCode(rawValue);
         return;
       }
@@ -313,7 +342,8 @@ class _QrScannerViewState extends State<_QrScannerView>
           ),
         );
       await _resumeCameraIfAllowed();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('QR image decode failed: $error\n$stackTrace');
       if (!mounted) return;
       setState(() => _analyzingImage = false);
       ScaffoldMessenger.of(context)
@@ -351,10 +381,18 @@ class _QrScannerViewState extends State<_QrScannerView>
               onDetect: _onDetect,
               fit: BoxFit.cover,
               errorBuilder: (context, error) {
-                if (!_hasCameraError) {
+                debugPrint(
+                  'MobileScanner errorBuilder (${error.errorCode.name}): '
+                  '${error.errorDetails?.message ?? error}',
+                );
+                if (!_hasCameraError || _cameraErrorCode != error.errorCode) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && !_hasCameraError) {
-                      setState(() => _hasCameraError = true);
+                    if (mounted) {
+                      setState(() {
+                        _hasCameraError = true;
+                        _cameraErrorCode = error.errorCode;
+                        _cameraErrorMessage = error.errorDetails?.message;
+                      });
                     }
                   });
                 }
@@ -380,6 +418,8 @@ class _QrScannerViewState extends State<_QrScannerView>
                       ),
                       Expanded(
                         child: _CameraError(
+                          errorCode: _cameraErrorCode,
+                          errorMessage: _cameraErrorMessage,
                           onAiIdentify: _openAiIdentify,
                           onPickPhoto: _pickQrPhoto,
                           onManualEntry: _manualEntry,
@@ -418,7 +458,8 @@ class _QrScannerViewState extends State<_QrScannerView>
                                 await _controller.toggleTorch();
                                 if (!mounted) return;
                                 setState(() {});
-                              } catch (_) {
+                              } catch (error) {
+                                debugPrint('Torch toggle failed: $error');
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -592,12 +633,16 @@ class _CircleButton extends StatelessWidget {
 
 class _CameraError extends StatelessWidget {
   const _CameraError({
+    required this.errorCode,
+    required this.errorMessage,
     required this.onAiIdentify,
     required this.onPickPhoto,
     required this.onManualEntry,
     required this.onRetry,
   });
 
+  final MobileScannerErrorCode? errorCode;
+  final String? errorMessage;
   final VoidCallback onAiIdentify;
   final VoidCallback onPickPhoto;
   final VoidCallback onManualEntry;
@@ -605,6 +650,32 @@ class _CameraError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isPermissionDenied =
+        errorCode == MobileScannerErrorCode.permissionDenied;
+    final isUnsupported = errorCode == MobileScannerErrorCode.unsupported;
+    final title = isPermissionDenied
+        ? context.strings.cameraPermission
+        : isUnsupported
+            ? context.tr(
+                'ဤစက်ပစ္စည်း သို့မဟုတ် Browser တွင် ကင်မရာကို အသုံးမပြုနိုင်ပါ။',
+                'Camera is not available or supported on this browser/device.',
+              )
+            : context.tr(
+                'ကင်မရာ စတင်ဖွင့်၍ မရပါ။',
+                'Unable to initialize the camera.',
+              );
+    final subtitle = isPermissionDenied
+        ? context.tr(
+            'Telegram / Messenger ကဲ့သို့ In-App Browser ဖြင့် ဖွင့်ထားပါက Safari သို့မဟုတ် Chrome အစစ်တွင် ပြန်ဖွင့်ပါ။',
+            'If opened in an in-app browser (e.g. Telegram/Messenger), please open in Safari or Chrome.',
+          )
+        : (errorMessage != null && errorMessage!.trim().isNotEmpty)
+            ? errorMessage!
+            : context.tr(
+                'အင်တာနက်မရှိချိန်တွင် QR ဓာတ်ပုံထည့်ခြင်း သို့မဟုတ် ကုဒ်ကို ကိုယ်တိုင်ရိုက်ထည့်ခြင်းကို အသုံးပြုနိုင်ပါသည်။',
+                'You can still upload a QR photo or enter the code manually.',
+              );
+
     return Container(
       color: const Color(0xFF122015),
       padding: const EdgeInsets.all(28),
@@ -620,7 +691,7 @@ class _CameraError extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                context.strings.cameraPermission,
+                title,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(
@@ -630,10 +701,7 @@ class _CameraError extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                context.tr(
-                  'Telegram / Messenger ကဲ့သို့ In-App Browser ဖြင့် ဖွင့်ထားပါက Safari သို့မဟုတ် Chrome အစစ်တွင် ပြန်ဖွင့်ပါ။',
-                  'If opened in an in-app browser (e.g. Telegram/Messenger), please open in Safari or Chrome.',
-                ),
+                subtitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: Colors.white70),

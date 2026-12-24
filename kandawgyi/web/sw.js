@@ -1,5 +1,5 @@
 // Kandawgyi Botanical Field Guide - Custom Offline-First PWA Service Worker
-const CACHE_NAME = 'kandawgyi-pwa-v2';
+const CACHE_NAME = 'kandawgyi-pwa-v5';
 
 // Core App Shell, CanvasKit, local 3D viewer, bundled seed data & .glb models
 const PRECACHE_URLS = [
@@ -12,6 +12,8 @@ const PRECACHE_URLS = [
   './flutter_bootstrap.js',
   './main.dart.js',
   './js/model-viewer.min.js',
+  './js/jsqr.js',
+  './js/zxing-library.min.js',
   './icons/Icon-192.png',
   './icons/Icon-512.png',
   './icons/Icon-maskable-192.png',
